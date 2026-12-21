@@ -25,6 +25,7 @@ from homeassistant.util import dt as dt_util
 
 from .calculo import regime_em
 from .const import (
+    INICIO_CBS,
     AUTOMATICA,
     BANDEIRAS_FORCAVEIS,
     CBS_IBS_PADRAO,
@@ -65,6 +66,22 @@ def _lista(opcoes: list[str], chave: str) -> SelectSelector:
     )
 
 
+def _validar(dados: dict[str, Any]) -> dict[str, str]:
+    """Recusa combinações que quase sempre são erro de digitação."""
+    erros: dict[str, str] = {}
+    if dados[CONF_VALOR] < 0.1:
+        erros[CONF_VALOR] = "tarifa_baixa"
+    if dados[CONF_TIPO_VALOR] == COM_IMPOSTOS:
+        if (
+            dados[CONF_REGIME_CONTA] == REGIME_CBS_IBS
+            and dt_util.now().date() < INICIO_CBS
+        ):
+            erros[CONF_REGIME_CONTA] = "regime_futuro"
+        if dados[CONF_ICMS] == 0 and dados[CONF_PIS_COFINS] == 0:
+            erros[CONF_ICMS] = "sem_impostos"
+    return erros
+
+
 def _campos() -> dict:
     regime = regime_em(dt_util.now().date())
     return {
@@ -94,18 +111,22 @@ class TarifaConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Pede a distribuidora, a tarifa e os impostos."""
-        if user_input is not None:
-            distribuidora = user_input.pop(CONF_DISTRIBUIDORA).strip()
+        erros: dict[str, str] = {}
+        if user_input is not None and not (erros := _validar(user_input)):
+            opcoes = dict(user_input)
+            distribuidora = opcoes.pop(CONF_DISTRIBUIDORA).strip()
             return self.async_create_entry(
                 title=distribuidora,
                 data={CONF_DISTRIBUIDORA: distribuidora},
-                options=user_input,
+                options=opcoes,
             )
+        esquema = vol.Schema(
+            {vol.Required(CONF_DISTRIBUIDORA): TextSelector(), **_campos()}
+        )
+        if user_input is not None:
+            esquema = self.add_suggested_values_to_schema(esquema, user_input)
         return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {vol.Required(CONF_DISTRIBUIDORA): TextSelector(), **_campos()}
-            ),
+            step_id="user", data_schema=esquema, errors=erros
         )
 
     @staticmethod
@@ -122,11 +143,13 @@ class TarifaOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Mostra os valores atuais para edição."""
-        if user_input is not None:
+        erros: dict[str, str] = {}
+        if user_input is not None and not (erros := _validar(user_input)):
             return self.async_create_entry(data=user_input)
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(_campos()), self.config_entry.options
+                vol.Schema(_campos()), user_input or self.config_entry.options
             ),
+            errors=erros,
         )

@@ -26,6 +26,11 @@
           "bandeira": "No modo automático, a cor vem da ANEEL."
         }
       }
+    },
+    "error": {
+      "tarifa_baixa": "Valor muito baixo. Use o preço do kWh da conta, por exemplo 0,99.",
+      "regime_futuro": "Contas até dezembro de 2026 usam PIS/COFINS.",
+      "sem_impostos": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta."
     }
   },
   "options": {
@@ -52,6 +57,11 @@
           "bandeira": "No modo automático, a cor vem da ANEEL."
         }
       }
+    },
+    "error": {
+      "tarifa_baixa": "Valor muito baixo. Use o preço do kWh da conta, por exemplo 0,99.",
+      "regime_futuro": "Contas até dezembro de 2026 usam PIS/COFINS.",
+      "sem_impostos": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta."
     }
   },
   "selector": {

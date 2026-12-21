@@ -191,3 +191,44 @@ async def test_configurar_e_editar(hass, em_dezembro, aioclient_mock):
     )
     await hass.async_block_till_done()
     assert float(hass.states.get(FINAL).state) == pytest.approx(1.05)
+
+
+@pytest.mark.parametrize(
+    ("mudanca", "campo", "erro"),
+    [
+        ({"valor_tarifa": 0.01}, "valor_tarifa", "tarifa_baixa"),
+        ({"regime_conta": "cbs_ibs"}, "regime_conta", "regime_futuro"),
+        ({"icms": 0, "pis_cofins": 0}, "icms", "sem_impostos"),
+    ],
+)
+async def test_recusa_valores_suspeitos(
+    hass, em_dezembro, aioclient_mock, mudanca, campo, erro
+):
+    _mock(aioclient_mock)
+    entry = await _iniciar(hass)
+    fluxo = await hass.config_entries.options.async_init(entry.entry_id)
+    resultado = await hass.config_entries.options.async_configure(
+        fluxo["flow_id"], {**OPCOES, **mudanca}
+    )
+    assert resultado["type"] == "form"
+    assert resultado["errors"] == {campo: erro}
+    assert entry.options["valor_tarifa"] == 0.99
+
+
+async def test_sem_impostos_aceita_zero(hass, em_dezembro, aioclient_mock):
+    _mock(aioclient_mock)
+    fluxo = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    fim = await hass.config_entries.flow.async_configure(
+        fluxo["flow_id"],
+        {
+            "distribuidora": "Enel SP",
+            **OPCOES,
+            "tipo_valor": "sem_impostos",
+            "valor_tarifa": 0.78938,
+            "icms": 0,
+            "pis_cofins": 0,
+        },
+    )
+    assert fim["type"] == "create_entry"
