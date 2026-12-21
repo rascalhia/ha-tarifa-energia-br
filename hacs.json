@@ -1,0 +1,5 @@
+{
+  "name": "Tarifa de Energia BR",
+  "country": ["BR"],
+  "homeassistant": "2025.1.0"
+}

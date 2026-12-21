@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tarifa de Energia BR",
+        "description": "Tenha uma conta de luz recente em mãos.",
+        "data": {
+          "distribuidora": "Distribuidora",
+          "valor_tarifa": "Tarifa (bandeira verde)",
+          "tipo_valor": "O valor informado está",
+          "regime_conta": "Impostos federais da conta usada",
+          "icms": "ICMS",
+          "pis_cofins": "PIS + COFINS",
+          "cbs_ibs": "CBS + IBS (a partir de 2027)",
+          "cbs_na_base_icms": "CBS/IBS entram na base do ICMS",
+          "bandeira": "Bandeira tarifária"
+        },
+        "data_description": {
+          "distribuidora": "Exemplo: Enel SP. Usado como nome do dispositivo.",
+          "valor_tarifa": "Valor total por kWh (TE + TUSD), sem o adicional de bandeira.",
+          "regime_conta": "Só importa se o valor já inclui impostos. Contas até dezembro de 2026 usam PIS/COFINS.",
+          "icms": "Alíquota impressa na conta.",
+          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
+          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
+          "cbs_na_base_icms": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
+          "bandeira": "No modo automático, a cor vem da ANEEL."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tarifa e impostos",
+        "data": {
+          "valor_tarifa": "Tarifa (bandeira verde)",
+          "tipo_valor": "O valor informado está",
+          "regime_conta": "Impostos federais da conta usada",
+          "icms": "ICMS",
+          "pis_cofins": "PIS + COFINS",
+          "cbs_ibs": "CBS + IBS (a partir de 2027)",
+          "cbs_na_base_icms": "CBS/IBS entram na base do ICMS",
+          "bandeira": "Bandeira tarifária"
+        },
+        "data_description": {
+          "valor_tarifa": "Valor total por kWh (TE + TUSD), sem o adicional de bandeira.",
+          "regime_conta": "Só importa se o valor já inclui impostos. Contas até dezembro de 2026 usam PIS/COFINS.",
+          "icms": "Alíquota impressa na conta.",
+          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
+          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
+          "cbs_na_base_icms": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
+          "bandeira": "No modo automático, a cor vem da ANEEL."
+        }
+      }
+    }
+  },
+  "selector": {
+    "tipo_valor": {
+      "options": {
+        "com_impostos": "Com impostos",
+        "sem_impostos": "Sem impostos"
+      }
+    },
+    "regime_conta": {
+      "options": {
+        "pis_cofins": "PIS/COFINS (até dez/2026)",
+        "cbs_ibs": "CBS/IBS (a partir de jan/2027)"
+      }
+    },
+    "bandeira": {
+      "options": {
+        "automatica": "Automática (ANEEL)",
+        "verde": "Verde",
+        "amarela": "Amarela",
+        "vermelha_p1": "Vermelha patamar 1",
+        "vermelha_p2": "Vermelha patamar 2"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "tarifa_final": {
+        "name": "Tarifa final"
+      },
+      "tarifa_sem_impostos": {
+        "name": "Tarifa sem impostos"
+      },
+      "adicional_bandeira": {
+        "name": "Adicional da bandeira"
+      },
+      "bandeira": {
+        "name": "Bandeira tarifária",
+        "state": {
+          "verde": "Verde",
+          "amarela": "Amarela",
+          "vermelha_p1": "Vermelha patamar 1",
+          "vermelha_p2": "Vermelha patamar 2",
+          "escassez_hidrica": "Escassez hídrica"
+        }
+      },
+      "carga_impostos": {
+        "name": "Carga de impostos"
+      },
+      "ultima_consulta": {
+        "name": "Última consulta à ANEEL"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "domain": "tarifa_energia_br",
+  "name": "Tarifa de Energia BR",
+  "codeowners": ["@rascalhia"],
+  "config_flow": true,
+  "documentation": "https://github.com/rascalhia/ha-tarifa-energia-br",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/rascalhia/ha-tarifa-energia-br/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
