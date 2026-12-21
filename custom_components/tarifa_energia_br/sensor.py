@@ -1,4 +1,4 @@
-"""Sensores da integração Tarifa de Energia BR."""
+"""Sensors for the Tarifa de Energia BR integration."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,161 +17,161 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from . import TarifaConfigEntry
-from .const import BANDEIRAS, CONF_DISTRIBUIDORA, DOMAIN
-from .coordinator import Resultado, TarifaCoordinator
+from . import TariffConfigEntry
+from .const import CONF_DISTRIBUTOR, DOMAIN, FLAGS
+from .coordinator import RateResult, TariffCoordinator
 
-RS_KWH = "R$/kWh"
+RS_PER_KWH = "R$/kWh"
 
 
 @dataclass(frozen=True, kw_only=True)
-class TarifaDescription(SensorEntityDescription):
-    """Descrição de um sensor calculado."""
+class TariffSensorDescription(SensorEntityDescription):
+    """Description of a calculated sensor."""
 
-    valor: Callable[[Resultado], float | str]
-    atributos: Callable[[Resultado], dict[str, Any]] = lambda r: {}
+    value_fn: Callable[[RateResult], float | str]
+    attrs_fn: Callable[[RateResult], dict[str, Any]] = lambda r: {}
 
 
-SENSORES = (
-    TarifaDescription(
-        key="tarifa_final",
-        translation_key="tarifa_final",
+SENSORS = (
+    TariffSensorDescription(
+        key="final_rate",
+        translation_key="final_rate",
         icon="mdi:cash",
-        native_unit_of_measurement=RS_KWH,
+        native_unit_of_measurement=RS_PER_KWH,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=4,
-        valor=lambda r: round(r.tarifa_final, 6),
-        atributos=lambda r: {
-            "bandeira": r.bandeira,
-            "bandeira_provisoria": r.provisoria,
-            "regime_impostos": r.regime,
+        value_fn=lambda r: round(r.final_rate, 6),
+        attrs_fn=lambda r: {
+            "flag": r.flag,
+            "flag_provisional": r.provisional,
+            "tax_regime": r.regime,
         },
     ),
-    TarifaDescription(
-        key="tarifa_sem_impostos",
-        translation_key="tarifa_sem_impostos",
+    TariffSensorDescription(
+        key="rate_without_taxes",
+        translation_key="rate_without_taxes",
         icon="mdi:cash-minus",
-        native_unit_of_measurement=RS_KWH,
+        native_unit_of_measurement=RS_PER_KWH,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=4,
-        valor=lambda r: round(r.base_sem_impostos, 6),
+        value_fn=lambda r: round(r.rate_without_taxes, 6),
     ),
-    TarifaDescription(
-        key="adicional_bandeira",
-        translation_key="adicional_bandeira",
+    TariffSensorDescription(
+        key="flag_surcharge",
+        translation_key="flag_surcharge",
         icon="mdi:cash-plus",
-        native_unit_of_measurement=RS_KWH,
+        native_unit_of_measurement=RS_PER_KWH,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=5,
-        valor=lambda r: round(r.adicional_com_impostos, 6),
-        atributos=lambda r: {"sem_impostos": round(r.adicional, 6)},
+        value_fn=lambda r: round(r.surcharge_with_taxes, 6),
+        attrs_fn=lambda r: {"without_taxes": round(r.surcharge, 6)},
     ),
-    TarifaDescription(
-        key="bandeira",
-        translation_key="bandeira",
+    TariffSensorDescription(
+        key="flag",
+        translation_key="flag",
         icon="mdi:flag",
         device_class=SensorDeviceClass.ENUM,
-        options=BANDEIRAS,
-        valor=lambda r: r.bandeira,
-        atributos=lambda r: {
-            "competencia": r.competencia,
-            "provisoria": r.provisoria,
-            "forcada": r.forcada,
+        options=FLAGS,
+        value_fn=lambda r: r.flag,
+        attrs_fn=lambda r: {
+            "period": r.period,
+            "provisional": r.provisional,
+            "forced": r.forced,
         },
     ),
-    TarifaDescription(
-        key="carga_impostos",
-        translation_key="carga_impostos",
+    TariffSensorDescription(
+        key="tax_burden",
+        translation_key="tax_burden",
         icon="mdi:percent",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         entity_category=EntityCategory.DIAGNOSTIC,
-        valor=lambda r: round(r.carga_impostos, 2),
-        atributos=lambda r: {"regime": r.regime},
+        value_fn=lambda r: round(r.tax_burden, 2),
+        attrs_fn=lambda r: {"regime": r.regime},
     ),
 )
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: TarifaConfigEntry,
+    entry: TariffConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Cria os sensores."""
+    """Create the sensors."""
     coordinator = entry.runtime_data
     async_add_entities(
         [
-            *(TarifaSensor(coordinator, d) for d in SENSORES),
-            UltimaConsultaSensor(coordinator),
+            *(TariffSensor(coordinator, d) for d in SENSORS),
+            LastUpdateSensor(coordinator),
         ]
     )
 
 
-class _Base(CoordinatorEntity[TarifaCoordinator], SensorEntity):
+class _BaseEntity(CoordinatorEntity[TariffCoordinator], SensorEntity):
     _attr_has_entity_name = True
-    _attr_attribution = "Dados abertos da ANEEL"
+    _attr_attribution = "ANEEL open data"
 
-    def __init__(self, coordinator: TarifaCoordinator, chave: str) -> None:
+    def __init__(self, coordinator: TariffCoordinator, key: str) -> None:
         super().__init__(coordinator)
         entry = coordinator.config_entry
-        self._attr_unique_id = f"{entry.entry_id}_{chave}"
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name=f"Energia {entry.data[CONF_DISTRIBUIDORA]}",
-            manufacturer=entry.data[CONF_DISTRIBUIDORA],
+            name=f"Energia {entry.data[CONF_DISTRIBUTOR]}",
+            manufacturer=entry.data[CONF_DISTRIBUTOR],
             entry_type=DeviceEntryType.SERVICE,
         )
 
 
-class TarifaSensor(_Base):
-    """Sensor calculado a partir da tarifa e da bandeira."""
+class TariffSensor(_BaseEntity):
+    """Sensor calculated from the rate and the tariff flag."""
 
-    entity_description: TarifaDescription
+    entity_description: TariffSensorDescription
 
     def __init__(
-        self, coordinator: TarifaCoordinator, description: TarifaDescription
+        self, coordinator: TariffCoordinator, description: TariffSensorDescription
     ) -> None:
-        """Inicializa o sensor."""
+        """Initialize the sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
 
     @property
     def available(self) -> bool:
-        """Disponível sempre que houver bandeira conhecida."""
-        return super().available and self.coordinator.calcular() is not None
+        """Available whenever a flag is known."""
+        return super().available and self.coordinator.calculate() is not None
 
     @property
     def native_value(self) -> float | str | None:
-        """Valor atual."""
-        resultado = self.coordinator.calcular()
-        return self.entity_description.valor(resultado) if resultado else None
+        """Current value."""
+        result = self.coordinator.calculate()
+        return self.entity_description.value_fn(result) if result else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Atributos extras."""
-        resultado = self.coordinator.calcular()
-        return self.entity_description.atributos(resultado) if resultado else None
+        """Extra attributes."""
+        result = self.coordinator.calculate()
+        return self.entity_description.attrs_fn(result) if result else None
 
 
-class UltimaConsultaSensor(_Base):
-    """Horário da última leitura bem-sucedida da ANEEL."""
+class LastUpdateSensor(_BaseEntity):
+    """Time of the last successful ANEEL download."""
 
-    _attr_translation_key = "ultima_consulta"
+    _attr_translation_key = "last_update"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator: TarifaCoordinator) -> None:
-        """Inicializa o sensor."""
-        super().__init__(coordinator, "ultima_consulta")
+    def __init__(self, coordinator: TariffCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, "last_update")
 
     @property
     def native_value(self):
-        """Data e hora da consulta."""
-        valor = self.coordinator.data.get("consultado_em")
-        return dt_util.parse_datetime(valor) if valor else None
+        """Download date and time."""
+        value = self.coordinator.data.get("fetched_at")
+        return dt_util.parse_datetime(value) if value else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Informa se os dados vieram da cópia salva."""
-        return {"em_cache": self.coordinator.data["em_cache"]}
+        """Whether the data came from the saved copy."""
+        return {"from_cache": self.coordinator.data["from_cache"]}
