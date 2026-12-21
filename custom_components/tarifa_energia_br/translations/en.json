@@ -3,7 +3,35 @@
     "step": {
       "user": {
         "title": "Tarifa de Energia BR",
-        "description": "Have a recent electricity bill at hand.",
+        "description": "Where should the distributor rate come from?",
+        "menu_options": {
+          "aneel": "Fetch from ANEEL (recommended)",
+          "manual": "Enter manually"
+        }
+      },
+      "aneel": {
+        "title": "Distributor and taxes",
+        "description": "The residential rate is fetched from ANEEL and updated on each adjustment. Taxes come from your electricity bill.",
+        "data": {
+          "aneel_agent": "Distributor",
+          "icms": "ICMS",
+          "pis_cofins": "PIS + COFINS",
+          "cbs_ibs": "CBS + IBS (from 2027)",
+          "cbs_in_icms_base": "CBS/IBS included in the ICMS base",
+          "flag": "Tariff flag"
+        },
+        "data_description": {
+          "aneel_agent": "Commercial name with the ANEEL code in parentheses.",
+          "icms": "Rate printed on the bill.",
+          "pis_cofins": "Sum of both rates printed on the bill. No longer applied from 2027.",
+          "cbs_ibs": "2027 default: 10.4% CBS + 0.1% IBS.",
+          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first 2027 bill.",
+          "flag": "In automatic mode, the color comes from ANEEL."
+        }
+      },
+      "manual": {
+        "title": "Manual rate",
+        "description": "Use for social or time-of-use rates, or a distributor not listed. Have a recent electricity bill at hand.",
         "data": {
           "distributor": "Distributor",
           "rate": "Rate (green flag)",
@@ -30,7 +58,12 @@
     "error": {
       "rate_too_low": "Value too low. Use the price per kWh from the bill, for example 0.99.",
       "future_regime": "Bills up to December 2026 use PIS/COFINS.",
-      "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill."
+      "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill.",
+      "required_value": "Enter a value."
+    },
+    "abort": {
+      "cannot_connect": "Could not reach ANEEL. Try again or enter the rate manually.",
+      "already_configured": "This distributor is already configured."
     }
   },
   "options": {
@@ -61,7 +94,8 @@
     "error": {
       "rate_too_low": "Value too low. Use the price per kWh from the bill, for example 0.99.",
       "future_regime": "Bills up to December 2026 use PIS/COFINS.",
-      "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill."
+      "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill.",
+      "required_value": "Enter a value."
     }
   },
   "selector": {

@@ -1,5 +1,9 @@
 """Tests for the integration."""
 
+import json
+from pathlib import Path
+import re
+
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant_custom_component.common import (
@@ -18,6 +22,12 @@ from custom_components.tarifa_energia_br.const import (
     DOMAIN,
     SURCHARGE_URL,
 )
+
+FIXTURES = Path(__file__).parent / "fixtures"
+DISTRIBUTORS = json.loads((FIXTURES / "distributors.json").read_text())
+TARIFFS = json.loads((FIXTURES / "tariffs_eletropaulo.json").read_text())
+DISTRIBUTORS_URL = re.compile(r"datastore_search\?.*distinct=true")
+TARIFFS_URL = re.compile(r"datastore_search\?")
 
 ACTIVATION_HEADER = (
     '"DatGeracaoConjuntoDados";"DatCompetencia";'
@@ -47,6 +57,7 @@ OPTIONS = {
     "cbs_in_icms_base": True,
     "flag": "automatic",
 }
+ANEEL_OPTION_KEYS = ("icms", "pis_cofins", "cbs_ibs", "cbs_in_icms_base", "flag")
 FINAL = "sensor.energia_enel_sp_final_rate"
 FLAG = "sensor.energia_enel_sp_tariff_flag"
 
@@ -66,15 +77,17 @@ async def in_december(hass, freezer):
 def _mock(aioclient_mock, activation=ACTIVATION):
     aioclient_mock.get(ACTIVATION_URL, text=activation)
     aioclient_mock.get(SURCHARGE_URL, text=SURCHARGE)
+    aioclient_mock.get(DISTRIBUTORS_URL, json=DISTRIBUTORS)
+    aioclient_mock.get(TARIFFS_URL, json=TARIFFS)
 
 
-async def _setup(hass, **changes):
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Enel SP",
-        data={"distributor": "Enel SP"},
-        options={**OPTIONS, **changes},
-    )
+async def _setup(hass, aneel_agent=None, **changes):
+    data = {"distributor": "Enel SP"}
+    options = {**OPTIONS, **changes}
+    if aneel_agent:
+        data["aneel_agent"] = aneel_agent
+        options = {key: options[key] for key in ANEEL_OPTION_KEYS}
+    entry = MockConfigEntry(domain=DOMAIN, title="Enel SP", data=data, options=options)
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -186,7 +199,7 @@ async def test_outage_without_cache(hass, in_december, aioclient_mock):
 
 async def test_configure_and_edit(hass, in_december, aioclient_mock):
     _mock(aioclient_mock)
-    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    flow = await _start(hass, "manual")
     assert flow["type"] == "form"
     done = await hass.config_entries.flow.async_configure(
         flow["flow_id"], {"distributor": "Enel SP", **OPTIONS}
@@ -226,7 +239,7 @@ async def test_rejects_suspicious_values(
 
 async def test_without_taxes_accepts_zero(hass, in_december, aioclient_mock):
     _mock(aioclient_mock)
-    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    flow = await _start(hass, "manual")
     done = await hass.config_entries.flow.async_configure(
         flow["flow_id"],
         {
@@ -239,3 +252,121 @@ async def test_without_taxes_accepts_zero(hass, in_december, aioclient_mock):
         },
     )
     assert done["type"] == "create_entry"
+
+
+async def _start(hass, path):
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert flow["type"] == "menu"
+    return await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"next_step_id": path}
+    )
+
+
+TAXES = {"icms": 18.0, "pis_cofins": 3.35}
+RAW = "sensor.energia_enel_sp_rate_without_taxes"
+
+
+async def test_aneel_rate_matches_bill(hass, in_december, aioclient_mock):
+    # Same values as the user's Enel SP bill: R$ 0.59601 + 0.39985 per kWh.
+    _mock(aioclient_mock)
+    await _setup(hass, aneel_agent="ELETROPAULO", **TAXES)
+    assert float(hass.states.get(FINAL).state) == pytest.approx(0.99586, abs=5e-4)
+    raw = hass.states.get(RAW)
+    assert float(raw.state) == pytest.approx(0.78938)
+    assert raw.attributes["source"] == "aneel"
+    assert raw.attributes["valid_from"] == "2026-07-04"
+    assert "3.596" in raw.attributes["resolution"]
+    assert raw.attributes["provisional"] is False
+
+
+async def test_aneel_rate_past_end_date(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    await _setup(hass, aneel_agent="ELETROPAULO", **TAXES)
+    in_december.move_to("2027-07-10 15:00:00+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    raw = hass.states.get(RAW)
+    assert float(raw.state) == pytest.approx(0.78938)
+    assert raw.attributes["provisional"] is True
+
+
+async def test_aneel_flow(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    form = await _start(hass, "aneel")
+    selector = form["data_schema"].schema["aneel_agent"].config["options"]
+    labels = {option["value"]: option["label"] for option in selector}
+    assert labels["ELETROPAULO"] == "Enel SP (ELETROPAULO)"
+    assert labels["Não Informado"] == "Não Informado (CNPJ 89.435.598/0001-55)"
+    assert "CPFL JAGUARI" not in labels
+    done = await hass.config_entries.flow.async_configure(
+        form["flow_id"],
+        {
+            "aneel_agent": "ELETROPAULO",
+            **TAXES,
+            "cbs_ibs": 10.5,
+            "cbs_in_icms_base": True,
+            "flag": "automatic",
+        },
+    )
+    await hass.async_block_till_done()
+    assert done["type"] == "create_entry"
+    assert done["title"] == "Enel SP (ELETROPAULO)"
+    assert done["data"]["aneel_agent"] == "ELETROPAULO"
+    again = await _start(hass, "aneel")
+    repeat = await hass.config_entries.flow.async_configure(
+        again["flow_id"],
+        {
+            "aneel_agent": "ELETROPAULO",
+            **TAXES,
+            "cbs_ibs": 10.5,
+            "cbs_in_icms_base": True,
+            "flag": "automatic",
+        },
+    )
+    assert repeat["type"] == "abort"
+    assert repeat["reason"] == "already_configured"
+
+
+async def test_aneel_flow_requires_taxes(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    form = await _start(hass, "aneel")
+    result = await hass.config_entries.flow.async_configure(
+        form["flow_id"],
+        {
+            "aneel_agent": "ELETROPAULO",
+            "cbs_ibs": 10.5,
+            "cbs_in_icms_base": True,
+            "flag": "automatic",
+        },
+    )
+    assert result["errors"] == {
+        "icms": "required_value",
+        "pis_cofins": "required_value",
+    }
+
+
+async def test_aneel_flow_offline(hass, in_december, aioclient_mock):
+    aioclient_mock.get(TARIFFS_URL, status=503)
+    result = await _start(hass, "aneel")
+    assert result["type"] == "abort"
+    assert result["reason"] == "cannot_connect"
+
+
+async def test_aneel_options_only_taxes(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    entry = await _setup(hass, aneel_agent="ELETROPAULO", **TAXES)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "rate" not in flow["data_schema"].schema
+    await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {
+            "icms": 12.0,
+            "pis_cofins": 3.35,
+            "cbs_ibs": 10.5,
+            "cbs_in_icms_base": True,
+            "flag": "automatic",
+        },
+    )
+    await hass.async_block_till_done()
+    expected = 0.78938 / ((1 - 0.0335) * (1 - 0.12))
+    assert float(hass.states.get(FINAL).state) == pytest.approx(expected, abs=1e-5)
