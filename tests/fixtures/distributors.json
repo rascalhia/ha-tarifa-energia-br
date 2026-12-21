@@ -1,0 +1,562 @@
+{
+ "help": "https://dadosabertos.aneel.gov.br/api/3/action/help_show?name=datastore_search",
+ "success": true,
+ "result": {
+  "distinct": true,
+  "fields": [
+   {
+    "id": "SigAgente",
+    "type": "text"
+   },
+   {
+    "id": "NumCNPJDistribuidora",
+    "type": "text"
+   },
+   {
+    "id": "DatFimVigencia",
+    "type": "text"
+   }
+  ],
+  "filters": {
+   "DscSubGrupo": "B1",
+   "DscBaseTarifaria": "Tarifa de Aplicação",
+   "DscModalidadeTarifaria": "Convencional",
+   "DscSubClasse": "Residencial",
+   "DscDetalhe": "Não se aplica"
+  },
+  "include_next_page": false,
+  "include_total": true,
+  "limit": 10000,
+  "records_format": "objects",
+  "resource_id": "fcf2906c-7c32-4b9b-a637-054e7a5234f4",
+  "filterops": {
+   "op": "$and",
+   "field": null,
+   "value": [
+    {
+     "op": "eq",
+     "field": "DscSubGrupo",
+     "value": "B1"
+    },
+    {
+     "op": "eq",
+     "field": "DscBaseTarifaria",
+     "value": "Tarifa de Aplicação"
+    },
+    {
+     "op": "eq",
+     "field": "DscModalidadeTarifaria",
+     "value": "Convencional"
+    },
+    {
+     "op": "eq",
+     "field": "DscSubClasse",
+     "value": "Residencial"
+    },
+    {
+     "op": "eq",
+     "field": "DscDetalhe",
+     "value": "Não se aplica"
+    }
+   ]
+  },
+  "records": [
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2011-04-07"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2012-04-07"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2013-01-23"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2013-04-07"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2014-04-07"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2015-03-01"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2015-04-07"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2016-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2017-03-31"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2017-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2018-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2019-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2020-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2020-06-30"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2020-08-18"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2021-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2022-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2022-06-21"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2023-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2024-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2025-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2025-12-31"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2026-05-27"
+   },
+   {
+    "SigAgente": "CEMIG-D",
+    "NumCNPJDistribuidora": "06981180000116",
+    "DatFimVigencia": "2027-05-27"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2011-02-02"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2012-02-02"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2013-01-23"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2013-02-02"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2014-02-02"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2015-02-02"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2015-03-01"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2015-04-07"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2016-03-21"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2017-03-21"
+   },
+   {
+    "SigAgente": "CPFL JAGUARI",
+    "NumCNPJDistribuidora": "53859112000169",
+    "DatFimVigencia": "2018-03-21"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2011-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2012-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2013-01-23"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2013-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2014-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2015-03-01"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2015-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2016-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2017-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2018-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2019-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2020-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2020-06-30"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2021-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2021-04-21"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2022-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2022-07-12"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2023-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2024-04-07"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2025-04-29"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2025-12-31"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2026-04-23"
+   },
+   {
+    "SigAgente": "CPFL-PAULISTA",
+    "NumCNPJDistribuidora": "33050196000188",
+    "DatFimVigencia": "2027-04-07"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2011-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2012-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2013-01-23"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2013-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2014-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2015-01-07"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2015-03-01"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2015-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2016-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2017-03-31"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2017-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2018-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2019-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2020-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2021-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2022-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2023-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2024-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2025-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2025-12-31"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2026-07-03"
+   },
+   {
+    "SigAgente": "ELETROPAULO",
+    "NumCNPJDistribuidora": "61695227000193",
+    "DatFimVigencia": "2027-07-03"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2012-06-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2013-04-02"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2013-06-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2014-06-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2015-06-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2016-06-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2017-03-31"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2017-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2018-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2019-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2020-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2021-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2022-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2023-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2024-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2025-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2025-12-31"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2026-07-29"
+   },
+   {
+    "SigAgente": "Não Informado",
+    "NumCNPJDistribuidora": "89435598000155",
+    "DatFimVigencia": "2027-07-29"
+   }
+  ],
+  "total": 99
+ }
+}

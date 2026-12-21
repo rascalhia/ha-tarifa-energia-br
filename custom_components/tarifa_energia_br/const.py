@@ -5,6 +5,7 @@ from datetime import date, timedelta
 DOMAIN = "tarifa_energia_br"
 
 CONF_DISTRIBUTOR = "distributor"
+CONF_AGENT = "aneel_agent"
 CONF_RATE = "rate"
 CONF_RATE_TYPE = "rate_type"
 CONF_BILL_REGIME = "bill_tax_regime"
@@ -54,3 +55,39 @@ SURCHARGE_URL = (
     "/download/bandeira-tarifaria-adicional.csv"
 )
 UPDATE_INTERVAL = timedelta(hours=12)
+
+API_URL = "https://dadosabertos.aneel.gov.br/api/3/action/datastore_search"
+TARIFF_RESOURCE = "fcf2906c-7c32-4b9b-a637-054e7a5234f4"
+# Residential B1, conventional, final rate (not the economic base),
+# without distributed-generation (SCEE) or social-tariff variants.
+RESIDENTIAL_FILTERS = {
+    "DscSubGrupo": "B1",
+    "DscBaseTarifaria": "Tarifa de Aplicação",
+    "DscModalidadeTarifaria": "Convencional",
+    "DscSubClasse": "Residencial",
+    "DscDetalhe": "Não se aplica",
+}
+UNKNOWN_AGENT = "Não Informado"
+# Commercial names for agents whose ANEEL code is hard to recognize.
+KNOWN_NAMES = {
+    "CEEE-D": "CEEE Equatorial",
+    "CEMIG-D": "Cemig",
+    "COELBA": "Neoenergia Coelba",
+    "COPEL-DIS": "Copel",
+    "COSERN": "Neoenergia Cosern",
+    "CPFL-PAULISTA": "CPFL Paulista",
+    "CPFL-PIRATINING": "CPFL Piratininga",
+    "EAC": "Energisa Acre",
+    "ELEKTRO": "Neoenergia Elektro",
+    "ELETROPAULO": "Enel SP",
+    "EMR": "Energisa Minas Rio",
+    "EMS": "Energisa MS",
+    "EMT": "Energisa MT",
+    "ENEL RJ": "Enel Rio",
+    "EPB": "Energisa Paraíba",
+    "ERO": "Energisa Rondônia",
+    "ESE": "Energisa Sergipe",
+    "ESS": "Energisa Sul-Sudeste",
+    "ETO": "Energisa Tocantins",
+    "LIGHT SESA": "Light",
+}

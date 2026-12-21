@@ -3,7 +3,35 @@
     "step": {
       "user": {
         "title": "Tarifa de Energia BR",
-        "description": "Tenha uma conta de luz recente em mãos.",
+        "description": "De onde vem a tarifa da sua distribuidora?",
+        "menu_options": {
+          "aneel": "Buscar na ANEEL (recomendado)",
+          "manual": "Informar manualmente"
+        }
+      },
+      "aneel": {
+        "title": "Distribuidora e impostos",
+        "description": "A tarifa residencial é buscada na ANEEL e atualizada nos reajustes. Os impostos vêm da sua conta de luz.",
+        "data": {
+          "aneel_agent": "Distribuidora",
+          "icms": "ICMS",
+          "pis_cofins": "PIS + COFINS",
+          "cbs_ibs": "CBS + IBS (a partir de 2027)",
+          "cbs_in_icms_base": "CBS/IBS entram na base do ICMS",
+          "flag": "Bandeira tarifária"
+        },
+        "data_description": {
+          "aneel_agent": "Nome comercial com o código da ANEEL entre parênteses.",
+          "icms": "Alíquota impressa na conta.",
+          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
+          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
+          "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
+          "flag": "No modo automático, a cor vem da ANEEL."
+        }
+      },
+      "manual": {
+        "title": "Tarifa manual",
+        "description": "Use para tarifa social, branca ou distribuidora fora da lista. Tenha uma conta de luz recente em mãos.",
         "data": {
           "distributor": "Distribuidora",
           "rate": "Tarifa (bandeira verde)",
@@ -30,7 +58,12 @@
     "error": {
       "rate_too_low": "Valor muito baixo. Use o preço do kWh da conta, por exemplo 0,99.",
       "future_regime": "Contas até dezembro de 2026 usam PIS/COFINS.",
-      "missing_taxes": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta."
+      "missing_taxes": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta.",
+      "required_value": "Informe um valor."
+    },
+    "abort": {
+      "cannot_connect": "Não foi possível consultar a ANEEL. Tente de novo ou informe a tarifa manualmente.",
+      "already_configured": "Esta distribuidora já está configurada."
     }
   },
   "options": {
@@ -61,7 +94,8 @@
     "error": {
       "rate_too_low": "Valor muito baixo. Use o preço do kWh da conta, por exemplo 0,99.",
       "future_regime": "Contas até dezembro de 2026 usam PIS/COFINS.",
-      "missing_taxes": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta."
+      "missing_taxes": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta.",
+      "required_value": "Informe um valor."
     }
   },
   "selector": {

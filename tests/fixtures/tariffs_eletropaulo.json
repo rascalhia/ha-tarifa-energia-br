@@ -1,0 +1,165 @@
+{
+ "help": "https://dadosabertos.aneel.gov.br/api/3/action/help_show?name=datastore_search",
+ "success": true,
+ "result": {
+  "fields": [
+   {
+    "id": "DatInicioVigencia",
+    "type": "text"
+   },
+   {
+    "id": "DatFimVigencia",
+    "type": "text"
+   },
+   {
+    "id": "DscREH",
+    "type": "text"
+   },
+   {
+    "id": "VlrTUSD",
+    "type": "text"
+   },
+   {
+    "id": "VlrTE",
+    "type": "text"
+   },
+   {
+    "id": "DscUnidadeTerciaria",
+    "type": "text"
+   }
+  ],
+  "filters": {
+   "DscSubGrupo": "B1",
+   "DscBaseTarifaria": "Tarifa de Aplicação",
+   "DscModalidadeTarifaria": "Convencional",
+   "DscSubClasse": "Residencial",
+   "DscDetalhe": "Não se aplica",
+   "SigAgente": "ELETROPAULO"
+  },
+  "include_next_page": false,
+  "include_total": true,
+  "limit": 10,
+  "records_format": "objects",
+  "resource_id": "fcf2906c-7c32-4b9b-a637-054e7a5234f4",
+  "sort": "DatInicioVigencia desc",
+  "filterops": {
+   "op": "$and",
+   "field": null,
+   "value": [
+    {
+     "op": "eq",
+     "field": "DscSubGrupo",
+     "value": "B1"
+    },
+    {
+     "op": "eq",
+     "field": "DscBaseTarifaria",
+     "value": "Tarifa de Aplicação"
+    },
+    {
+     "op": "eq",
+     "field": "DscModalidadeTarifaria",
+     "value": "Convencional"
+    },
+    {
+     "op": "eq",
+     "field": "DscSubClasse",
+     "value": "Residencial"
+    },
+    {
+     "op": "eq",
+     "field": "DscDetalhe",
+     "value": "Não se aplica"
+    },
+    {
+     "op": "eq",
+     "field": "SigAgente",
+     "value": "ELETROPAULO"
+    }
+   ]
+  },
+  "records": [
+   {
+    "DatInicioVigencia": "2026-07-04",
+    "DatFimVigencia": "2027-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.596, DE 3 DE JULHO DE 2026",
+    "VlrTUSD": "472,42",
+    "VlrTE": "316,96",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2026-01-01",
+    "DatFimVigencia": "2026-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.477, DE 1 DE JULHO DE 2025",
+    "VlrTUSD": "432,44",
+    "VlrTE": "292,74",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2025-07-04",
+    "DatFimVigencia": "2025-12-31",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.477, DE 1 DE JULHO DE 2025",
+    "VlrTUSD": "432,44",
+    "VlrTE": "292,74",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2024-07-04",
+    "DatFimVigencia": "2025-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.339, DE 2 DE JULHO DE 2024",
+    "VlrTUSD": "373,17",
+    "VlrTE": "263,07",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2023-07-04",
+    "DatFimVigencia": "2024-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.215, DE 27 DE JUNHO DE 2023",
+    "VlrTUSD": "366,83",
+    "VlrTE": "282,27",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2022-07-04",
+    "DatFimVigencia": "2023-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.053, DE 28 DE JUNHO DE 2022",
+    "VlrTUSD": "396,03",
+    "VlrTE": "260,46",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2021-07-04",
+    "DatFimVigencia": "2022-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 2.890, DE 29 DE JUNHO DE 2021",
+    "VlrTUSD": "307,11",
+    "VlrTE": "287,38",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2020-07-04",
+    "DatFimVigencia": "2021-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 2.719, DE 30 DE JUNHO DE 2020",
+    "VlrTUSD": "285,51",
+    "VlrTE": "248,68",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2019-07-04",
+    "DatFimVigencia": "2020-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 2.568, DE 2 DE JULHO DE 2019",
+    "VlrTUSD": "259,71",
+    "VlrTE": "255,88",
+    "DscUnidadeTerciaria": "MWh"
+   },
+   {
+    "DatInicioVigencia": "2018-07-04",
+    "DatFimVigencia": "2019-07-03",
+    "DscREH": "RESOLUÇÃO HOMOLOGATÓRIA Nº 2.412, DE 3 DE JULHO DE 2018",
+    "VlrTUSD": "212,76",
+    "VlrTE": "270,87",
+    "DscUnidadeTerciaria": "MWh"
+   }
+  ],
+  "total": 22
+ }
+}

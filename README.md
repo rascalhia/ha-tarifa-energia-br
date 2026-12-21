@@ -1,8 +1,9 @@
 # Tarifa de Energia BR
 
-Integração do Home Assistant que calcula o preço do kWh no Brasil, com bandeira tarifária e impostos.
+Integração do Home Assistant que calcula o preço do kWh no Brasil, com tarifa da distribuidora, bandeira tarifária e impostos.
 
-- Busca a bandeira do mês nos [dados abertos da ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias), sem cadastro.
+- Busca a tarifa residencial da sua distribuidora nos [dados abertos da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica) e atualiza sozinha nos reajustes.
+- Busca a bandeira do mês nos [dados de bandeiras da ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
 - Aplica ICMS e PIS/COFINS e, a partir de 01/01/2027, troca sozinha para CBS/IBS.
 - Se a ANEEL estiver fora do ar, usa os últimos dados salvos.
 
@@ -15,20 +16,26 @@ Integração do Home Assistant que calcula o preço do kWh no Brasil, com bandei
 
 ## Configuração
 
-Tenha uma conta de luz em mãos.
+Escolha de onde vem a tarifa:
+
+- **Buscar na ANEEL (recomendado):** escolha a distribuidora na lista. A tarifa usada é a residencial convencional (B1).
+- **Informar manualmente:** para tarifa social, tarifa branca ou distribuidora fora da lista.
+
+Nos dois casos, informe os impostos que aparecem na sua conta de luz:
 
 | Campo | O que informar |
 | --- | --- |
-| Tarifa | Valor total do kWh (TE + TUSD), sem o adicional de bandeira |
-| O valor informado está | Com ou sem impostos |
-| Impostos federais da conta usada | PIS/COFINS para contas até dezembro de 2026 |
 | ICMS | Alíquota impressa na conta |
-| PIS + COFINS | Soma das alíquotas da mesma conta |
+| PIS + COFINS | Soma das duas alíquotas da conta (por exemplo, 0,60 + 2,75 = 3,35) |
 | CBS + IBS | 10,5% em 2027 (10,4% + 0,1%) |
 | CBS/IBS na base do ICMS | Ligado por padrão, conforme o entendimento da Sefaz-SP |
 | Bandeira | Automática ou uma cor fixa |
 
-Para alterar depois, use **Configurar** na integração. Atualize a tarifa após o reajuste anual da distribuidora.
+No modo manual, informe também a tarifa e se ela está com ou sem impostos. A tarifa sem impostos aparece na coluna "Tarifa unit" da conta (TUSD + TE).
+
+Algumas distribuidoras aparecem com o nome comercial e o código da ANEEL, por exemplo **Enel SP (ELETROPAULO)**.
+
+Para alterar os impostos depois, use **Configurar** na integração.
 
 ## Sensores
 
@@ -40,6 +47,8 @@ Para alterar depois, use **Configurar** na integração. Atualize a tarifa após
 | Bandeira tarifária | cor |
 | Carga de impostos | % |
 | Última consulta à ANEEL | data e hora |
+
+O sensor **Tarifa sem impostos** mostra também a resolução da ANEEL e o período de vigência.
 
 No painel de Energia, escolha **Usar uma entidade com o preço atual** e selecione **Tarifa final**.
 
@@ -59,8 +68,8 @@ Com CBS/IBS fora da base do ICMS:
 
 ## Limitações
 
-- A tarifa da distribuidora ainda é digitada. A busca automática está prevista para a versão 0.2.
-- Se a ANEEL ainda não publicou o mês atual, a última bandeira é mantida e o atributo `provisional` fica `true`.
+- A busca na ANEEL cobre só a tarifa residencial convencional. Tarifa social, tarifa branca e geração distribuída usam o modo manual.
+- Se a vigência da tarifa terminar antes de a ANEEL publicar a nova, a última é mantida e o atributo `provisional` fica `true`. O mesmo vale para a bandeira.
 - O ICMS não muda sozinho por faixa de consumo.
 - A regra de 2027 ainda precisa ser conferida com uma conta real.
-- Não inclui iluminação pública (COSIP), multas, tarifa branca nem cashback da tarifa social.
+- Não inclui iluminação pública (COSIP), multas nem cashback da tarifa social.

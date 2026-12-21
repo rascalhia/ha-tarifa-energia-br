@@ -44,6 +44,7 @@ SENSORS = (
         attrs_fn=lambda r: {
             "flag": r.flag,
             "flag_provisional": r.provisional,
+            "rate_provisional": r.rate_provisional,
             "tax_regime": r.regime,
         },
     ),
@@ -55,6 +56,13 @@ SENSORS = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=4,
         value_fn=lambda r: round(r.rate_without_taxes, 6),
+        attrs_fn=lambda r: {
+            "source": r.rate_source,
+            "resolution": r.resolution,
+            "valid_from": r.rate_valid_from,
+            "valid_until": r.rate_valid_until,
+            "provisional": r.rate_provisional,
+        },
     ),
     TariffSensorDescription(
         key="flag_surcharge",

@@ -15,6 +15,7 @@ from . import aneel
 from .calculation import Taxes, regime_on, tax_factor
 from .const import (
     AUTOMATIC,
+    CONF_AGENT,
     CONF_BILL_REGIME,
     CONF_CBS_IBS,
     CONF_CBS_IN_ICMS_BASE,
@@ -47,6 +48,11 @@ class RateResult:
     rate_without_taxes: float
     final_rate: float
     tax_burden: float
+    rate_source: str
+    resolution: str | None = None
+    rate_valid_from: str | None = None
+    rate_valid_until: str | None = None
+    rate_provisional: bool = False
 
 
 class TariffCoordinator(DataUpdateCoordinator[dict]):
@@ -63,11 +69,12 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             name=DOMAIN,
             update_interval=UPDATE_INTERVAL,
         )
-        self._store: Store[dict] = Store(hass, 1, f"{DOMAIN}.flags")
+        self._store: Store[dict] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+        self.agent: str | None = entry.data.get(CONF_AGENT)
 
     async def _async_update_data(self) -> dict:
         try:
-            data = await aneel.fetch(async_get_clientsession(self.hass))
+            data = await aneel.fetch(async_get_clientsession(self.hass), self.agent)
         except aneel.AneelError as err:
             saved = self.data or await self._store.async_load()
             if saved:
@@ -77,6 +84,7 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
                 return {
                     "activations": {},
                     "surcharges": [],
+                    "tariffs": None,
                     "fetched_at": None,
                     "from_cache": True,
                 }
@@ -110,14 +118,26 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             return None
         flag, period, provisional, forced, rs_mwh = found
         options = self.config_entry.options
+        source = "manual"
+        tariff: list | None = None
+        rate_provisional = False
+        if self.agent:
+            source = "aneel"
+            selected = aneel.select_tariff(self.data.get("tariffs") or [], day)
+            if selected is None:
+                return None
+            tariff, rate_provisional = selected
         taxes = Taxes(
             icms=options[CONF_ICMS] / 100,
             pis_cofins=options[CONF_PIS_COFINS] / 100,
             cbs_ibs=options[CONF_CBS_IBS] / 100,
             cbs_in_icms_base=options[CONF_CBS_IN_ICMS_BASE],
         )
-        base = options[CONF_RATE]
-        if options[CONF_RATE_TYPE] == WITH_TAXES:
+        if tariff:
+            base = tariff[2] + tariff[3]
+        else:
+            base = options[CONF_RATE]
+        if not tariff and options[CONF_RATE_TYPE] == WITH_TAXES:
             # Strip taxes using the regime of the bill the rate came from.
             base /= tax_factor(taxes, options[CONF_BILL_REGIME])
         regime = regime_on(day)
@@ -134,4 +154,9 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             rate_without_taxes=base,
             final_rate=(base + surcharge) * factor,
             tax_burden=(1 - 1 / factor) * 100,
+            rate_source=source,
+            resolution=tariff[4] if tariff else None,
+            rate_valid_from=tariff[0] if tariff else None,
+            rate_valid_until=tariff[1] if tariff else None,
+            rate_provisional=rate_provisional,
         )
