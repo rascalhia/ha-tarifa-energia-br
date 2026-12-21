@@ -1,40 +1,40 @@
-"""Integração Tarifa de Energia BR."""
+"""The Tarifa de Energia BR integration."""
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_change
 
-from .coordinator import TarifaCoordinator
+from .coordinator import TariffCoordinator
 
 PLATFORMS = [Platform.SENSOR]
 
-type TarifaConfigEntry = ConfigEntry[TarifaCoordinator]
+type TariffConfigEntry = ConfigEntry[TariffCoordinator]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: TarifaConfigEntry) -> bool:
-    """Configura a integração."""
-    coordinator = TarifaCoordinator(hass, entry)
+async def async_setup_entry(hass: HomeAssistant, entry: TariffConfigEntry) -> bool:
+    """Set up the integration."""
+    coordinator = TariffCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
     @callback
-    def _virada_do_dia(_agora) -> None:
-        # Troca de mês ou de regime de impostos vale já à meia-noite.
+    def _new_day(_now) -> None:
+        # A new month or tax regime applies right at midnight.
         coordinator.async_update_listeners()
 
     entry.async_on_unload(
-        async_track_time_change(hass, _virada_do_dia, hour=0, minute=0, second=1)
+        async_track_time_change(hass, _new_day, hour=0, minute=0, second=1)
     )
-    entry.async_on_unload(entry.add_update_listener(_recarregar))
+    entry.async_on_unload(entry.add_update_listener(_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-async def _recarregar(hass: HomeAssistant, entry: TarifaConfigEntry) -> None:
+async def _reload(hass: HomeAssistant, entry: TariffConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: TarifaConfigEntry) -> bool:
-    """Descarrega a integração."""
+async def async_unload_entry(hass: HomeAssistant, entry: TariffConfigEntry) -> bool:
+    """Unload the integration."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

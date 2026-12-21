@@ -3,106 +3,116 @@
     "step": {
       "user": {
         "title": "Tarifa de Energia BR",
-        "description": "Tenha uma conta de luz recente em mãos.",
+        "description": "Have a recent electricity bill at hand.",
         "data": {
-          "distribuidora": "Distribuidora",
-          "valor_tarifa": "Tarifa (bandeira verde)",
-          "tipo_valor": "O valor informado está",
-          "regime_conta": "Impostos federais da conta usada",
+          "distributor": "Distributor",
+          "rate": "Rate (green flag)",
+          "rate_type": "The rate entered is",
+          "bill_tax_regime": "Federal taxes on the bill used",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (a partir de 2027)",
-          "cbs_na_base_icms": "CBS/IBS entram na base do ICMS",
-          "bandeira": "Bandeira tarifária"
+          "cbs_ibs": "CBS + IBS (from 2027)",
+          "cbs_in_icms_base": "CBS/IBS included in the ICMS base",
+          "flag": "Tariff flag"
         },
         "data_description": {
-          "distribuidora": "Exemplo: Enel SP. Usado como nome do dispositivo.",
-          "valor_tarifa": "Valor total por kWh (TE + TUSD), sem o adicional de bandeira.",
-          "regime_conta": "Só importa se o valor já inclui impostos. Contas até dezembro de 2026 usam PIS/COFINS.",
-          "icms": "Alíquota impressa na conta.",
-          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
-          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
-          "cbs_na_base_icms": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
-          "bandeira": "No modo automático, a cor vem da ANEEL."
+          "distributor": "Example: Enel SP. Used as the device name.",
+          "rate": "Total price per kWh (TE + TUSD), without the flag surcharge.",
+          "bill_tax_regime": "Only matters if the rate includes taxes. Bills up to December 2026 use PIS/COFINS.",
+          "icms": "Rate printed on the bill.",
+          "pis_cofins": "Sum of both rates printed on the bill. No longer applied from 2027.",
+          "cbs_ibs": "2027 default: 10.4% CBS + 0.1% IBS.",
+          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first 2027 bill.",
+          "flag": "In automatic mode, the color comes from ANEEL."
         }
       }
+    },
+    "error": {
+      "rate_too_low": "Value too low. Use the price per kWh from the bill, for example 0.99.",
+      "future_regime": "Bills up to December 2026 use PIS/COFINS.",
+      "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Tarifa e impostos",
+        "title": "Rate and taxes",
         "data": {
-          "valor_tarifa": "Tarifa (bandeira verde)",
-          "tipo_valor": "O valor informado está",
-          "regime_conta": "Impostos federais da conta usada",
+          "rate": "Rate (green flag)",
+          "rate_type": "The rate entered is",
+          "bill_tax_regime": "Federal taxes on the bill used",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (a partir de 2027)",
-          "cbs_na_base_icms": "CBS/IBS entram na base do ICMS",
-          "bandeira": "Bandeira tarifária"
+          "cbs_ibs": "CBS + IBS (from 2027)",
+          "cbs_in_icms_base": "CBS/IBS included in the ICMS base",
+          "flag": "Tariff flag"
         },
         "data_description": {
-          "valor_tarifa": "Valor total por kWh (TE + TUSD), sem o adicional de bandeira.",
-          "regime_conta": "Só importa se o valor já inclui impostos. Contas até dezembro de 2026 usam PIS/COFINS.",
-          "icms": "Alíquota impressa na conta.",
-          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
-          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
-          "cbs_na_base_icms": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
-          "bandeira": "No modo automático, a cor vem da ANEEL."
+          "rate": "Total price per kWh (TE + TUSD), without the flag surcharge.",
+          "bill_tax_regime": "Only matters if the rate includes taxes. Bills up to December 2026 use PIS/COFINS.",
+          "icms": "Rate printed on the bill.",
+          "pis_cofins": "Sum of both rates printed on the bill. No longer applied from 2027.",
+          "cbs_ibs": "2027 default: 10.4% CBS + 0.1% IBS.",
+          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first 2027 bill.",
+          "flag": "In automatic mode, the color comes from ANEEL."
         }
       }
+    },
+    "error": {
+      "rate_too_low": "Value too low. Use the price per kWh from the bill, for example 0.99.",
+      "future_regime": "Bills up to December 2026 use PIS/COFINS.",
+      "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill."
     }
   },
   "selector": {
-    "tipo_valor": {
+    "rate_type": {
       "options": {
-        "com_impostos": "Com impostos",
-        "sem_impostos": "Sem impostos"
+        "with_taxes": "With taxes",
+        "without_taxes": "Without taxes"
       }
     },
-    "regime_conta": {
+    "bill_tax_regime": {
       "options": {
-        "pis_cofins": "PIS/COFINS (até dez/2026)",
-        "cbs_ibs": "CBS/IBS (a partir de jan/2027)"
+        "pis_cofins": "PIS/COFINS (until Dec 2026)",
+        "cbs_ibs": "CBS/IBS (from Jan 2027)"
       }
     },
-    "bandeira": {
+    "flag": {
       "options": {
-        "automatica": "Automática (ANEEL)",
-        "verde": "Verde",
-        "amarela": "Amarela",
-        "vermelha_p1": "Vermelha patamar 1",
-        "vermelha_p2": "Vermelha patamar 2"
+        "automatic": "Automatic (ANEEL)",
+        "green": "Green",
+        "yellow": "Yellow",
+        "red_1": "Red level 1",
+        "red_2": "Red level 2"
       }
     }
   },
   "entity": {
     "sensor": {
-      "tarifa_final": {
-        "name": "Tarifa final"
+      "final_rate": {
+        "name": "Final rate"
       },
-      "tarifa_sem_impostos": {
-        "name": "Tarifa sem impostos"
+      "rate_without_taxes": {
+        "name": "Rate without taxes"
       },
-      "adicional_bandeira": {
-        "name": "Adicional da bandeira"
+      "flag_surcharge": {
+        "name": "Flag surcharge"
       },
-      "bandeira": {
-        "name": "Bandeira tarifária",
+      "flag": {
+        "name": "Tariff flag",
         "state": {
-          "verde": "Verde",
-          "amarela": "Amarela",
-          "vermelha_p1": "Vermelha patamar 1",
-          "vermelha_p2": "Vermelha patamar 2",
-          "escassez_hidrica": "Escassez hídrica"
+          "green": "Green",
+          "yellow": "Yellow",
+          "red_1": "Red level 1",
+          "red_2": "Red level 2",
+          "water_scarcity": "Water scarcity"
         }
       },
-      "carga_impostos": {
-        "name": "Carga de impostos"
+      "tax_burden": {
+        "name": "Tax burden"
       },
-      "ultima_consulta": {
-        "name": "Última consulta à ANEEL"
+      "last_update": {
+        "name": "Last ANEEL update"
       }
     }
   }

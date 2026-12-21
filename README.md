@@ -60,7 +60,7 @@ Com CBS/IBS fora da base do ICMS:
 ## Limitações
 
 - A tarifa da distribuidora ainda é digitada. A busca automática está prevista para a versão 0.2.
-- Se a ANEEL ainda não publicou o mês atual, a última bandeira é mantida e o atributo `provisoria` fica `true`.
+- Se a ANEEL ainda não publicou o mês atual, a última bandeira é mantida e o atributo `provisional` fica `true`.
 - O ICMS não muda sozinho por faixa de consumo.
 - A regra de 2027 ainda precisa ser conferida com uma conta real.
 - Não inclui iluminação pública (COSIP), multas, tarifa branca nem cashback da tarifa social.

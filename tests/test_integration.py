@@ -1,0 +1,241 @@
+"""Tests for the integration."""
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.tarifa_energia_br.aneel import (
+    AneelError,
+    normalize_flag,
+    parse_activations,
+)
+from custom_components.tarifa_energia_br.calculation import Taxes, tax_factor
+from custom_components.tarifa_energia_br.const import (
+    ACTIVATION_URL,
+    DOMAIN,
+    SURCHARGE_URL,
+)
+
+ACTIVATION_HEADER = (
+    '"DatGeracaoConjuntoDados";"DatCompetencia";'
+    '"NomBandeiraAcionada";"VlrAdicionalBandeira"'
+)
+ACTIVATION = f"""{ACTIVATION_HEADER}
+"2026-12-14";"2026-09-01";"Amarela";"18,85"
+"2026-12-14";"2026-12-01";"Verde";",00"
+"""
+SURCHARGE_HEADER = (
+    '"DatGeracaoConjuntoDados";"DscResolucao";"DatVigencia";'
+    '"NomBandeiraAcionada";"VlrAdicionalBandeiraRSMWh"'
+)
+SURCHARGE = f"""{SURCHARGE_HEADER}
+"2026-07-15";"REH antiga";"2023-04-01";"Vermelha P2";"97,95"
+"2026-07-15";"REH nº 3.306/2024";"2024-04-01";"Amarela";"18,85"
+"2026-07-15";"REH nº 3.306/2024";"2024-04-01";"Vermelha P1";"44,63"
+"2026-07-15";"REH nº 3.306/2024";"2024-04-01";"Vermelha P2";"78,77"
+"""
+OPTIONS = {
+    "rate": 0.99,
+    "rate_type": "with_taxes",
+    "bill_tax_regime": "pis_cofins",
+    "icms": 18.0,
+    "pis_cofins": 4.9,
+    "cbs_ibs": 10.5,
+    "cbs_in_icms_base": True,
+    "flag": "automatic",
+}
+FINAL = "sensor.energia_enel_sp_final_rate"
+FLAG = "sensor.energia_enel_sp_tariff_flag"
+
+
+@pytest.fixture(autouse=True)
+def _enable(enable_custom_integrations):
+    return
+
+
+@pytest.fixture
+async def in_december(hass, freezer):
+    await hass.config.async_set_time_zone("America/Sao_Paulo")
+    freezer.move_to("2026-12-20 15:00:00+00:00")
+    return freezer
+
+
+def _mock(aioclient_mock, activation=ACTIVATION):
+    aioclient_mock.get(ACTIVATION_URL, text=activation)
+    aioclient_mock.get(SURCHARGE_URL, text=SURCHARGE)
+
+
+async def _setup(hass, **changes):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Enel SP",
+        data={"distributor": "Enel SP"},
+        options={**OPTIONS, **changes},
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def test_factor_2026():
+    # Enel SP: R$ 0.78938 before taxes, ICMS 18% and PIS/COFINS 6%.
+    factor = tax_factor(Taxes(0.18, 0.06, 0.105), "pis_cofins")
+    assert round(0.78938 * factor, 4) == 1.0241
+
+
+def test_factor_2027():
+    inside = tax_factor(Taxes(0.18, 0.06, 0.105, True), "cbs_ibs")
+    outside = tax_factor(Taxes(0.18, 0.06, 0.105, False), "cbs_ibs")
+    assert inside == pytest.approx(1.105 / 0.82)
+    assert outside == pytest.approx(1 / 0.82 + 0.105)
+
+
+def test_real_bill():
+    # Enel SP bill: TUSD 0.47242 + TE 0.31696, ICMS 18%, PIS 0.60% + COFINS 2.75%.
+    factor = tax_factor(Taxes(0.18, 0.0335, 0.105), "pis_cofins")
+    assert 0.78938 * factor == pytest.approx(0.59601 + 0.39985, abs=5e-4)
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("Vermelha P1", "red_1"),
+        ("Vermelha - Patamar 2", "red_2"),
+        ("Escassez Hídrica", "water_scarcity"),
+        ("Roxa", None),
+    ],
+)
+def test_flag_names(name, key):
+    assert normalize_flag(name) == key
+
+
+def test_invalid_file():
+    with pytest.raises(AneelError):
+        parse_activations("<html>under maintenance</html>")
+
+
+def test_dot_decimal():
+    row = '"2026-12-01";"Amarela";"9.5"'
+    header = '"DatCompetencia";"NomBandeiraAcionada";"VlrAdicionalBandeira"'
+    assert parse_activations(f"{header}\n{row}") == {"2026-12": ["yellow", 9.5]}
+
+
+async def test_unrecognized_month(hass, in_december, aioclient_mock, caplog):
+    _mock(aioclient_mock, ACTIVATION.replace('"Verde"', '"Roxa"'))
+    await _setup(hass)
+    state = hass.states.get(FLAG)
+    assert state.state == "yellow"
+    assert state.attributes["provisional"] is True
+    assert "was not recognized" in caplog.text
+
+
+async def test_green_keeps_bill_rate(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    await _setup(hass)
+    assert float(hass.states.get(FINAL).state) == pytest.approx(0.99)
+    state = hass.states.get(FLAG)
+    assert state.state == "green"
+    assert state.attributes["provisional"] is False
+
+
+async def test_new_year(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    await _setup(hass)
+    in_december.move_to("2027-01-01 03:00:02+00:00")
+    # Only the date changes: no new ANEEL download needed.
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    state = hass.states.get(FINAL)
+    expected = 0.99 * (1 - 0.049) * 1.105
+    assert float(state.state) == pytest.approx(expected, abs=1e-5)
+    assert state.attributes["tax_regime"] == "cbs_ibs"
+    assert state.attributes["flag_provisional"] is True
+
+
+async def test_forced_uses_current_surcharge(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    await _setup(hass, flag="red_2")
+    expected = 0.99 + 0.07877 / (0.951 * 0.82)
+    assert float(hass.states.get(FINAL).state) == pytest.approx(expected, abs=1e-5)
+
+
+async def test_outage_uses_cache(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    entry = await _setup(hass)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ACTIVATION_URL, status=503)
+    aioclient_mock.get(SURCHARGE_URL, status=503)
+    # Reloading simulates a restart: data comes from disk.
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(FINAL).state) == pytest.approx(0.99)
+    last = hass.states.get("sensor.energia_enel_sp_last_aneel_update")
+    assert last.attributes["from_cache"] is True
+
+
+async def test_outage_without_cache(hass, in_december, aioclient_mock):
+    aioclient_mock.get(ACTIVATION_URL, status=503)
+    aioclient_mock.get(SURCHARGE_URL, status=503)
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_configure_and_edit(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert flow["type"] == "form"
+    done = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"distributor": "Enel SP", **OPTIONS}
+    )
+    await hass.async_block_till_done()
+    assert done["type"] == "create_entry"
+    entry = done["result"]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**OPTIONS, "rate": 1.05}
+    )
+    await hass.async_block_till_done()
+    assert float(hass.states.get(FINAL).state) == pytest.approx(1.05)
+
+
+@pytest.mark.parametrize(
+    ("change", "field", "error"),
+    [
+        ({"rate": 0.01}, "rate", "rate_too_low"),
+        ({"bill_tax_regime": "cbs_ibs"}, "bill_tax_regime", "future_regime"),
+        ({"icms": 0, "pis_cofins": 0}, "icms", "missing_taxes"),
+    ],
+)
+async def test_rejects_suspicious_values(
+    hass, in_december, aioclient_mock, change, field, error
+):
+    _mock(aioclient_mock)
+    entry = await _setup(hass)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**OPTIONS, **change}
+    )
+    assert result["type"] == "form"
+    assert result["errors"] == {field: error}
+    assert entry.options["rate"] == 0.99
+
+
+async def test_without_taxes_accepts_zero(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    done = await hass.config_entries.flow.async_configure(
+        flow["flow_id"],
+        {
+            "distributor": "Enel SP",
+            **OPTIONS,
+            "rate_type": "without_taxes",
+            "rate": 0.78938,
+            "icms": 0,
+            "pis_cofins": 0,
+        },
+    )
+    assert done["type"] == "create_entry"

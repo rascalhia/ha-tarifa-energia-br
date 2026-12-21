@@ -1,4 +1,4 @@
-"""Coordenador: busca os dados da ANEEL e calcula a tarifa."""
+"""Coordinator: fetches ANEEL data and calculates the rate."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -12,126 +12,126 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from . import aneel
-from .calculo import Impostos, fator_impostos, regime_em
+from .calculation import Taxes, regime_on, tax_factor
 from .const import (
-    ADICIONAIS_RESERVA,
-    AUTOMATICA,
-    COM_IMPOSTOS,
-    CONF_BANDEIRA,
+    AUTOMATIC,
+    CONF_BILL_REGIME,
     CONF_CBS_IBS,
-    CONF_CBS_NA_BASE_ICMS,
+    CONF_CBS_IN_ICMS_BASE,
+    CONF_FLAG,
     CONF_ICMS,
     CONF_PIS_COFINS,
-    CONF_REGIME_CONTA,
-    CONF_TIPO_VALOR,
-    CONF_VALOR,
+    CONF_RATE,
+    CONF_RATE_TYPE,
     DOMAIN,
-    INTERVALO,
-    VERDE,
+    FALLBACK_SURCHARGES,
+    GREEN,
+    UPDATE_INTERVAL,
+    WITH_TAXES,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class Resultado:
-    """Tarifa calculada para um dia. Valores em R$/kWh."""
+class RateResult:
+    """Rate for a given day. Prices in R$/kWh."""
 
-    bandeira: str
-    competencia: str
-    provisoria: bool
-    forcada: bool
+    flag: str
+    period: str
+    provisional: bool
+    forced: bool
     regime: str
-    adicional: float
-    adicional_com_impostos: float
-    base_sem_impostos: float
-    tarifa_final: float
-    carga_impostos: float
+    surcharge: float
+    surcharge_with_taxes: float
+    rate_without_taxes: float
+    final_rate: float
+    tax_burden: float
 
 
-class TarifaCoordinator(DataUpdateCoordinator[dict]):
-    """Mantém os dados da ANEEL, com cópia em disco para falhas."""
+class TariffCoordinator(DataUpdateCoordinator[dict]):
+    """Keeps ANEEL data, with an on-disk copy for outages."""
 
     config_entry: ConfigEntry
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        """Inicializa o coordenador."""
+        """Initialize the coordinator."""
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=INTERVALO,
+            update_interval=UPDATE_INTERVAL,
         )
-        self._store: Store[dict] = Store(hass, 1, f"{DOMAIN}.bandeiras")
+        self._store: Store[dict] = Store(hass, 1, f"{DOMAIN}.flags")
 
     async def _async_update_data(self) -> dict:
         try:
-            dados = await aneel.buscar(async_get_clientsession(self.hass))
-        except aneel.ErroAneel as erro:
-            salvos = self.data or await self._store.async_load()
-            if salvos:
-                _LOGGER.warning("Usando os últimos dados salvos da ANEEL: %s", erro)
-                return {**salvos, "em_cache": True}
-            if self.config_entry.options[CONF_BANDEIRA] != AUTOMATICA:
+            data = await aneel.fetch(async_get_clientsession(self.hass))
+        except aneel.AneelError as err:
+            saved = self.data or await self._store.async_load()
+            if saved:
+                _LOGGER.warning("Using the last saved ANEEL data: %s", err)
+                return {**saved, "from_cache": True}
+            if self.config_entry.options[CONF_FLAG] != AUTOMATIC:
                 return {
-                    "acionamentos": {},
-                    "adicionais": [],
-                    "consultado_em": None,
-                    "em_cache": True,
+                    "activations": {},
+                    "surcharges": [],
+                    "fetched_at": None,
+                    "from_cache": True,
                 }
-            raise UpdateFailed(str(erro)) from erro
-        dados["consultado_em"] = dt_util.utcnow().isoformat()
-        await self._store.async_save(dados)
-        return {**dados, "em_cache": False}
+            raise UpdateFailed(str(err)) from err
+        data["fetched_at"] = dt_util.utcnow().isoformat()
+        await self._store.async_save(data)
+        return {**data, "from_cache": False}
 
-    def _bandeira(self, dia: date) -> tuple[str, str, bool, bool, float] | None:
-        """Retorna bandeira, competência, provisória, forçada e R$/MWh."""
-        mes = f"{dia:%Y-%m}"
-        escolhida = self.config_entry.options[CONF_BANDEIRA]
-        if escolhida != AUTOMATICA:
-            valor = ADICIONAIS_RESERVA[escolhida]
-            if escolhida != VERDE:
-                for vigencia, bandeira, adicional in self.data["adicionais"]:
-                    if bandeira == escolhida and vigencia <= dia.isoformat():
-                        valor = adicional
-            return escolhida, mes, False, True, valor
-        meses = [m for m in self.data["acionamentos"] if m <= mes]
-        if not meses:
+    def _flag(self, day: date) -> tuple[str, str, bool, bool, float] | None:
+        """Return flag, period, provisional, forced and R$/MWh."""
+        month = f"{day:%Y-%m}"
+        chosen = self.config_entry.options[CONF_FLAG]
+        if chosen != AUTOMATIC:
+            value = FALLBACK_SURCHARGES[chosen]
+            if chosen != GREEN:
+                for effective, flag, surcharge in self.data["surcharges"]:
+                    if flag == chosen and effective <= day.isoformat():
+                        value = surcharge
+            return chosen, month, False, True, value
+        months = [m for m in self.data["activations"] if m <= month]
+        if not months:
             return None
-        ultimo = max(meses)
-        bandeira, valor = self.data["acionamentos"][ultimo]
-        return bandeira, ultimo, ultimo != mes, False, valor
+        latest = max(months)
+        flag, value = self.data["activations"][latest]
+        return flag, latest, latest != month, False, value
 
-    def calcular(self) -> Resultado | None:
-        """Calcula a tarifa de hoje."""
-        dia = dt_util.now().date()
-        if (encontrada := self._bandeira(dia)) is None:
+    def calculate(self) -> RateResult | None:
+        """Calculate today's rate."""
+        day = dt_util.now().date()
+        if (found := self._flag(day)) is None:
             return None
-        bandeira, competencia, provisoria, forcada, rs_mwh = encontrada
-        opcoes = self.config_entry.options
-        impostos = Impostos(
-            icms=opcoes[CONF_ICMS] / 100,
-            pis_cofins=opcoes[CONF_PIS_COFINS] / 100,
-            cbs_ibs=opcoes[CONF_CBS_IBS] / 100,
-            cbs_na_base_icms=opcoes[CONF_CBS_NA_BASE_ICMS],
+        flag, period, provisional, forced, rs_mwh = found
+        options = self.config_entry.options
+        taxes = Taxes(
+            icms=options[CONF_ICMS] / 100,
+            pis_cofins=options[CONF_PIS_COFINS] / 100,
+            cbs_ibs=options[CONF_CBS_IBS] / 100,
+            cbs_in_icms_base=options[CONF_CBS_IN_ICMS_BASE],
         )
-        base = opcoes[CONF_VALOR]
-        if opcoes[CONF_TIPO_VALOR] == COM_IMPOSTOS:
-            # Retira os impostos da conta usando o regime da própria conta.
-            base /= fator_impostos(impostos, opcoes[CONF_REGIME_CONTA])
-        regime = regime_em(dia)
-        fator = fator_impostos(impostos, regime)
-        adicional = rs_mwh / 1000
-        return Resultado(
-            bandeira=bandeira,
-            competencia=competencia,
-            provisoria=provisoria,
-            forcada=forcada,
+        base = options[CONF_RATE]
+        if options[CONF_RATE_TYPE] == WITH_TAXES:
+            # Strip taxes using the regime of the bill the rate came from.
+            base /= tax_factor(taxes, options[CONF_BILL_REGIME])
+        regime = regime_on(day)
+        factor = tax_factor(taxes, regime)
+        surcharge = rs_mwh / 1000
+        return RateResult(
+            flag=flag,
+            period=period,
+            provisional=provisional,
+            forced=forced,
             regime=regime,
-            adicional=adicional,
-            adicional_com_impostos=adicional * fator,
-            base_sem_impostos=base,
-            tarifa_final=(base + adicional) * fator,
-            carga_impostos=(1 - 1 / fator) * 100,
+            surcharge=surcharge,
+            surcharge_with_taxes=surcharge * factor,
+            rate_without_taxes=base,
+            final_rate=(base + surcharge) * factor,
+            tax_burden=(1 - 1 / factor) * 100,
         )

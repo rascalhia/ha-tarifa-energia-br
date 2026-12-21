@@ -1,4 +1,4 @@
-"""Leitura dos dados abertos de bandeiras tarifárias da ANEEL."""
+"""Reader for ANEEL's open data on tariff flags."""
 
 import asyncio
 import csv
@@ -11,124 +11,124 @@ import unicodedata
 import aiohttp
 
 from .const import (
-    AMARELA,
-    ESCASSEZ,
-    URL_ACIONAMENTO,
-    URL_ADICIONAL,
-    VERDE,
-    VERMELHA_P1,
-    VERMELHA_P2,
+    ACTIVATION_URL,
+    GREEN,
+    RED_1,
+    RED_2,
+    SURCHARGE_URL,
+    WATER_SCARCITY,
+    YELLOW,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
-_DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-class ErroAneel(Exception):
-    """Os dados não puderam ser obtidos ou estão em formato inesperado."""
+class AneelError(Exception):
+    """Data could not be fetched or has an unexpected format."""
 
 
-def normalizar_bandeira(nome: str) -> str | None:
-    """Converte o nome publicado pela ANEEL para a chave interna."""
-    texto = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
-    texto = texto.lower()
-    if "escassez" in texto:
-        return ESCASSEZ
-    if "verde" in texto:
-        return VERDE
-    if "amarela" in texto:
-        return AMARELA
-    if "vermelha" in texto:
-        return VERMELHA_P2 if "2" in texto else VERMELHA_P1
+def normalize_flag(name: str) -> str | None:
+    """Map the flag name published by ANEEL to an internal key."""
+    text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    text = text.lower()
+    if "escassez" in text:
+        return WATER_SCARCITY
+    if "verde" in text:
+        return GREEN
+    if "amarela" in text:
+        return YELLOW
+    if "vermelha" in text:
+        return RED_2 if "2" in text else RED_1
     return None
 
 
-def _numero(texto: str) -> float:
-    """Converte '18,85', ',00' ou '18.85'."""
-    texto = texto.strip()
-    if "," in texto:
-        texto = texto.replace(".", "").replace(",", ".")
-    valor = float(texto)
-    if not math.isfinite(valor) or not 0 <= valor <= 1000:
-        raise ValueError(f"adicional fora da faixa: {texto}")
-    return valor
+def _number(text: str) -> float:
+    """Parse '18,85', ',00' or '18.85'."""
+    text = text.strip()
+    if "," in text:
+        text = text.replace(".", "").replace(",", ".")
+    value = float(text)
+    if not math.isfinite(value) or not 0 <= value <= 1000:
+        raise ValueError(f"surcharge out of range: {text}")
+    return value
 
 
-def _linhas(conteudo: str, coluna_data: str, coluna_valor: str):
-    leitor = csv.DictReader(io.StringIO(conteudo), delimiter=";")
-    faltando = {coluna_data, coluna_valor, "NomBandeiraAcionada"} - set(
-        leitor.fieldnames or []
+def _rows(content: str, date_column: str, value_column: str):
+    reader = csv.DictReader(io.StringIO(content), delimiter=";")
+    missing = {date_column, value_column, "NomBandeiraAcionada"} - set(
+        reader.fieldnames or []
     )
-    if faltando:
-        raise ErroAneel(f"colunas ausentes no arquivo: {sorted(faltando)}")
-    ultimo_valido = ultimo_ignorado = ""
-    for linha in leitor:
-        dia = (linha[coluna_data] or "").strip()
-        if not _DATA.match(dia):
+    if missing:
+        raise AneelError(f"missing columns in file: {sorted(missing)}")
+    latest_valid = latest_skipped = ""
+    for row in reader:
+        day = (row[date_column] or "").strip()
+        if not _DATE.match(day):
             continue
-        bandeira = normalizar_bandeira(linha["NomBandeiraAcionada"] or "")
+        flag = normalize_flag(row["NomBandeiraAcionada"] or "")
         try:
-            valor = _numero(linha[coluna_valor] or "")
+            value = _number(row[value_column] or "")
         except ValueError:
-            valor = None
-        if bandeira is None or valor is None:
-            ultimo_ignorado = max(ultimo_ignorado, dia)
+            value = None
+        if flag is None or value is None:
+            latest_skipped = max(latest_skipped, day)
             continue
-        ultimo_valido = max(ultimo_valido, dia)
-        yield dia, bandeira, valor
-    if ultimo_ignorado > ultimo_valido:
+        latest_valid = max(latest_valid, day)
+        yield day, flag, value
+    if latest_skipped > latest_valid:
         _LOGGER.warning(
-            "Registro mais recente da ANEEL (%s) não foi reconhecido e foi ignorado",
-            ultimo_ignorado,
+            "Latest ANEEL record (%s) was not recognized and was skipped",
+            latest_skipped,
         )
 
 
-def ler_acionamentos(conteudo: str) -> dict[str, list]:
-    """Retorna {"AAAA-MM": [bandeira, adicional em R$/MWh]}."""
-    dados = {
-        dia[:7]: [bandeira, valor]
-        for dia, bandeira, valor in _linhas(
-            conteudo, "DatCompetencia", "VlrAdicionalBandeira"
+def parse_activations(content: str) -> dict[str, list]:
+    """Return {"YYYY-MM": [flag, surcharge in R$/MWh]}."""
+    data = {
+        day[:7]: [flag, value]
+        for day, flag, value in _rows(
+            content, "DatCompetencia", "VlrAdicionalBandeira"
         )
     }
-    if not dados:
-        raise ErroAneel("nenhum acionamento válido no arquivo")
-    return dados
+    if not data:
+        raise AneelError("no valid activation in file")
+    return data
 
 
-def ler_adicionais(conteudo: str) -> list[list]:
-    """Retorna [[vigência, bandeira, R$/MWh]] em ordem de vigência."""
-    dados = sorted(
-        [dia, bandeira, valor]
-        for dia, bandeira, valor in _linhas(
-            conteudo, "DatVigencia", "VlrAdicionalBandeiraRSMWh"
+def parse_surcharges(content: str) -> list[list]:
+    """Return [[effective date, flag, R$/MWh]] sorted by date."""
+    data = sorted(
+        [day, flag, value]
+        for day, flag, value in _rows(
+            content, "DatVigencia", "VlrAdicionalBandeiraRSMWh"
         )
     )
-    if not dados:
-        raise ErroAneel("nenhum adicional válido no arquivo")
-    return dados
+    if not data:
+        raise AneelError("no valid surcharge in file")
+    return data
 
 
-async def _baixar(sessao: aiohttp.ClientSession, url: str) -> str:
+async def _download(session: aiohttp.ClientSession, url: str) -> str:
     try:
-        async with sessao.get(url, timeout=aiohttp.ClientTimeout(total=60)) as resp:
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=60)) as resp:
             resp.raise_for_status()
-            bruto = await resp.read()
-    except (aiohttp.ClientError, asyncio.TimeoutError) as erro:
-        raise ErroAneel(f"falha ao acessar a ANEEL: {erro!r}") from erro
+            raw = await resp.read()
+    except (TimeoutError, aiohttp.ClientError) as err:
+        raise AneelError(f"failed to reach ANEEL: {err!r}") from err
     try:
-        return bruto.decode("utf-8-sig")
+        return raw.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return bruto.decode("latin-1")
+        return raw.decode("latin-1")
 
 
-async def buscar(sessao: aiohttp.ClientSession) -> dict:
-    """Baixa e interpreta os dois arquivos."""
-    acionamento, adicional = await asyncio.gather(
-        _baixar(sessao, URL_ACIONAMENTO), _baixar(sessao, URL_ADICIONAL)
+async def fetch(session: aiohttp.ClientSession) -> dict:
+    """Download and parse both files."""
+    activations, surcharges = await asyncio.gather(
+        _download(session, ACTIVATION_URL), _download(session, SURCHARGE_URL)
     )
     return {
-        "acionamentos": ler_acionamentos(acionamento),
-        "adicionais": ler_adicionais(adicional),
+        "activations": parse_activations(activations),
+        "surcharges": parse_surcharges(surcharges),
     }
