@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 import re
 
-import pytest
 from homeassistant.config_entries import ConfigEntryState
+import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,

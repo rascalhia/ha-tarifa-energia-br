@@ -1,0 +1,9 @@
+# HA 2025.1, the minimum supported version, runs on Python 3.12
+target-version = "py312"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "W", "I", "B", "UP", "ASYNC", "SIM", "RUF100"]
+
+[lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "tests"]
