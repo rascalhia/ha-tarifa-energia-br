@@ -5,7 +5,8 @@ Integração do Home Assistant que calcula o preço do kWh no Brasil, com tarifa
 - Busca a tarifa residencial da sua distribuidora nos [dados abertos da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica) e atualiza sozinha nos reajustes.
 - Busca a bandeira do mês nos [dados de bandeiras da ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
 - Aplica ICMS e PIS/COFINS e, a partir de 01/01/2027, troca sozinha para CBS/IBS.
-- Se a ANEEL estiver fora do ar, usa os últimos dados salvos.
+- Consulta a ANEEL uma vez por dia. Quando o mês ou a vigência da tarifa começa sem dados publicados, consulta a cada 3 horas até eles saírem.
+- Se a ANEEL estiver fora do ar, usa os últimos dados salvos e tenta de novo em 1 hora.
 
 ## Instalação
 

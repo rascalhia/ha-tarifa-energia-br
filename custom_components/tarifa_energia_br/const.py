@@ -54,7 +54,11 @@ SURCHARGE_URL = (
     f"{_BASE}/5879ca80-b3bd-45b1-a135-d9b77c1d5b36"
     "/download/bandeira-tarifaria-adicional.csv"
 )
-UPDATE_INTERVAL = timedelta(hours=12)
+# Flags and rates change at most once a month. Poll daily, more often while
+# the current month or rate period is still missing, and soon after a failure.
+UPDATE_INTERVAL = timedelta(hours=24)
+PROVISIONAL_INTERVAL = timedelta(hours=3)
+RETRY_INTERVAL = timedelta(hours=1)
 
 API_URL = "https://dadosabertos.aneel.gov.br/api/3/action/datastore_search"
 TARIFF_RESOURCE = "fcf2906c-7c32-4b9b-a637-054e7a5234f4"
