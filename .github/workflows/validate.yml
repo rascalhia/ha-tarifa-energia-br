@@ -16,6 +16,16 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "$(grep '^ruff==' requirements_test.txt)"
+      - run: ruff check --output-format=github .
+      - run: ruff format --check .
   tests:
     runs-on: ubuntu-latest
     steps:

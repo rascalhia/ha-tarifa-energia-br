@@ -133,10 +133,7 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             cbs_ibs=options[CONF_CBS_IBS] / 100,
             cbs_in_icms_base=options[CONF_CBS_IN_ICMS_BASE],
         )
-        if tariff:
-            base = tariff[2] + tariff[3]
-        else:
-            base = options[CONF_RATE]
+        base = tariff[2] + tariff[3] if tariff else options[CONF_RATE]
         if not tariff and options[CONF_RATE_TYPE] == WITH_TAXES:
             # Strip taxes using the regime of the bill the rate came from.
             base /= tax_factor(taxes, options[CONF_BILL_REGIME])

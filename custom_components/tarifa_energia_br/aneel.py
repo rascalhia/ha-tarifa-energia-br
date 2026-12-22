@@ -95,9 +95,7 @@ def parse_activations(content: str) -> dict[str, list]:
     """Return {"YYYY-MM": [flag, surcharge in R$/MWh]}."""
     data = {
         day[:7]: [flag, value]
-        for day, flag, value in _rows(
-            content, "DatCompetencia", "VlrAdicionalBandeira"
-        )
+        for day, flag, value in _rows(content, "DatCompetencia", "VlrAdicionalBandeira")
     }
     if not data:
         raise AneelError("no valid activation in file")
@@ -157,9 +155,7 @@ def _amount(text: str, maximum: float) -> float:
 def distributor_label(agent: str, cnpj: str = "") -> str:
     """Name shown to the user for an ANEEL agent code."""
     if agent == UNKNOWN_AGENT and len(cnpj) == 14:
-        return (
-            f"{agent} (CNPJ {cnpj[:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:]})"
-        )
+        return f"{agent} (CNPJ {cnpj[:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:]})"
     if agent in KNOWN_NAMES:
         return f"{KNOWN_NAMES[agent]} ({agent})"
     return agent
@@ -183,7 +179,9 @@ async def _query(session: aiohttp.ClientSession, params: dict[str, str]) -> list
     return records
 
 
-async def fetch_distributors(session: aiohttp.ClientSession, today: date) -> dict[str, str]:
+async def fetch_distributors(
+    session: aiohttp.ClientSession, today: date
+) -> dict[str, str]:
     """Return {agent code: label} for distributors with a current rate."""
     records = await _query(
         session,
@@ -199,7 +197,9 @@ async def fetch_distributors(session: aiohttp.ClientSession, today: date) -> dic
         agent = (row.get("SigAgente") or "").strip()
         end = (row.get("DatFimVigencia") or "").strip()
         if agent and _DATE.match(end) and end >= today.isoformat():
-            current[agent] = distributor_label(agent, row.get("NumCNPJDistribuidora") or "")
+            current[agent] = distributor_label(
+                agent, row.get("NumCNPJDistribuidora") or ""
+            )
     if not current:
         raise AneelError("no distributor with a current rate")
     return dict(sorted(current.items(), key=lambda item: item[1].casefold()))
@@ -222,7 +222,13 @@ def parse_tariffs(records: list[dict]) -> list[list]:
             continue
         if divisor is None or tusd + te == 0:
             continue
-        rows[start] = [start, end, tusd / divisor, te / divisor, row.get("DscREH") or ""]
+        rows[start] = [
+            start,
+            end,
+            tusd / divisor,
+            te / divisor,
+            row.get("DscREH") or "",
+        ]
     if not rows:
         raise AneelError("no valid residential rate for this distributor")
     return sorted(rows.values(), reverse=True)
