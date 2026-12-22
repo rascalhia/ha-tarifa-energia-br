@@ -27,6 +27,8 @@ from .const import (
     DOMAIN,
     FALLBACK_SURCHARGES,
     GREEN,
+    PROVISIONAL_INTERVAL,
+    RETRY_INTERVAL,
     UPDATE_INTERVAL,
     WITH_TAXES,
 )
@@ -76,6 +78,7 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
         try:
             data = await aneel.fetch(async_get_clientsession(self.hass), self.agent)
         except aneel.AneelError as err:
+            self.update_interval = RETRY_INTERVAL
             saved = self.data or await self._store.async_load()
             if saved:
                 _LOGGER.warning("Using the last saved ANEEL data: %s", err)
@@ -91,30 +94,39 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             raise UpdateFailed(str(err)) from err
         data["fetched_at"] = dt_util.utcnow().isoformat()
         await self._store.async_save(data)
+        self.update_interval = (
+            PROVISIONAL_INTERVAL if self.needs_fresh_data(data) else UPDATE_INTERVAL
+        )
         return {**data, "from_cache": False}
 
-    def _flag(self, day: date) -> tuple[str, str, bool, bool, float] | None:
+    def needs_fresh_data(self, data: dict | None = None) -> bool:
+        """Whether today's flag or rate is missing or carried over."""
+        result = self.calculate(data)
+        return result is None or result.provisional or result.rate_provisional
+
+    def _flag(self, day: date, data: dict) -> tuple[str, str, bool, bool, float] | None:
         """Return flag, period, provisional, forced and R$/MWh."""
         month = f"{day:%Y-%m}"
         chosen = self.config_entry.options[CONF_FLAG]
         if chosen != AUTOMATIC:
             value = FALLBACK_SURCHARGES[chosen]
             if chosen != GREEN:
-                for effective, flag, surcharge in self.data["surcharges"]:
+                for effective, flag, surcharge in data["surcharges"]:
                     if flag == chosen and effective <= day.isoformat():
                         value = surcharge
             return chosen, month, False, True, value
-        months = [m for m in self.data["activations"] if m <= month]
+        months = [m for m in data["activations"] if m <= month]
         if not months:
             return None
         latest = max(months)
-        flag, value = self.data["activations"][latest]
+        flag, value = data["activations"][latest]
         return flag, latest, latest != month, False, value
 
-    def calculate(self) -> RateResult | None:
-        """Calculate today's rate."""
+    def calculate(self, data: dict | None = None) -> RateResult | None:
+        """Calculate today's rate from the given or the current data."""
+        data = self.data if data is None else data
         day = dt_util.now().date()
-        if (found := self._flag(day)) is None:
+        if (found := self._flag(day, data)) is None:
             return None
         flag, period, provisional, forced, rs_mwh = found
         options = self.config_entry.options
@@ -123,7 +135,7 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
         rate_provisional = False
         if self.agent:
             source = "aneel"
-            selected = aneel.select_tariff(self.data.get("tariffs") or [], day)
+            selected = aneel.select_tariff(data.get("tariffs") or [], day)
             if selected is None:
                 return None
             tariff, rate_provisional = selected

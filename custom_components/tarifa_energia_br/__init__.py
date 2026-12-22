@@ -5,6 +5,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_change
 
+from .const import PROVISIONAL_INTERVAL, UPDATE_INTERVAL
 from .coordinator import TariffCoordinator
 
 PLATFORMS = [Platform.SENSOR]
@@ -22,6 +23,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: TariffConfigEntry) -> bo
     def _new_day(_now) -> None:
         # A new month or tax regime applies right at midnight.
         coordinator.async_update_listeners()
+        if (
+            coordinator.update_interval == UPDATE_INTERVAL
+            and coordinator.needs_fresh_data()
+        ):
+            # A new month or rate period started without its data: look now
+            # and keep looking every few hours until ANEEL publishes it.
+            coordinator.update_interval = PROVISIONAL_INTERVAL
+            entry.async_create_background_task(
+                hass,
+                coordinator.async_request_refresh(),
+                "tarifa_energia_br_new_period",
+            )
 
     entry.async_on_unload(
         async_track_time_change(hass, _new_day, hour=0, minute=0, second=1)

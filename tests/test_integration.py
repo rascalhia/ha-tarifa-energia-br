@@ -20,7 +20,10 @@ from custom_components.tarifa_energia_br.calculation import Taxes, tax_factor
 from custom_components.tarifa_energia_br.const import (
     ACTIVATION_URL,
     DOMAIN,
+    PROVISIONAL_INTERVAL,
+    RETRY_INTERVAL,
     SURCHARGE_URL,
+    UPDATE_INTERVAL,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -370,3 +373,75 @@ async def test_aneel_options_only_taxes(hass, in_december, aioclient_mock):
     await hass.async_block_till_done()
     expected = 0.78938 / ((1 - 0.0335) * (1 - 0.12))
     assert float(hass.states.get(FINAL).state) == pytest.approx(expected, abs=1e-5)
+
+
+def _activation_calls(aioclient_mock):
+    return sum(
+        1 for _, url, _, _ in aioclient_mock.mock_calls if str(url) == ACTIVATION_URL
+    )
+
+
+async def test_daily_polling_when_up_to_date(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    entry = await _setup(hass)
+    assert entry.runtime_data.update_interval == UPDATE_INTERVAL
+
+
+async def test_frequent_polling_while_month_missing(hass, in_december, aioclient_mock):
+    # December not published yet: the November flag is carried over.
+    november = ACTIVATION.replace('"2026-12-01";"Verde"', '"2026-11-01";"Verde"')
+    _mock(aioclient_mock, november)
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    assert hass.states.get(FLAG).attributes["provisional"] is True
+    assert coordinator.update_interval == PROVISIONAL_INTERVAL
+    # ANEEL publishes December: back to daily polling.
+    aioclient_mock.clear_requests()
+    _mock(aioclient_mock)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(FLAG).attributes["provisional"] is False
+    assert coordinator.update_interval == UPDATE_INTERVAL
+
+
+async def test_frequent_polling_while_rate_expired(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    in_december.move_to("2027-07-10 15:00:00+00:00")
+    entry = await _setup(hass, aneel_agent="ELETROPAULO", **TAXES)
+    assert hass.states.get(RAW).attributes["provisional"] is True
+    assert entry.runtime_data.update_interval == PROVISIONAL_INTERVAL
+
+
+async def test_quick_retry_after_failure(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ACTIVATION_URL, status=503)
+    aioclient_mock.get(SURCHARGE_URL, status=503)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert coordinator.update_interval == RETRY_INTERVAL
+    assert float(hass.states.get(FINAL).state) == pytest.approx(0.99)
+    # ANEEL is back an hour later.
+    aioclient_mock.clear_requests()
+    _mock(aioclient_mock)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _activation_calls(aioclient_mock) == 1
+    assert coordinator.update_interval == UPDATE_INTERVAL
+
+
+async def test_new_month_triggers_lookup(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    assert coordinator.update_interval == UPDATE_INTERVAL
+    aioclient_mock.clear_requests()
+    _mock(aioclient_mock)
+    # Midnight of January 1st, long before the next daily poll.
+    in_december.move_to("2027-01-01 03:00:02+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert _activation_calls(aioclient_mock) == 1
+    assert coordinator.update_interval == PROVISIONAL_INTERVAL
