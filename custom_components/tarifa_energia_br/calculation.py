@@ -6,7 +6,7 @@ Rates are fractions (0.18 = 18%) and prices are R$/kWh.
 from dataclasses import dataclass
 from datetime import date
 
-from .const import CBS_START, REGIME_CBS_IBS, REGIME_PIS_COFINS
+from .const import REGIME_CBS_IBS, REGIME_PIS_COFINS
 
 
 @dataclass(frozen=True)
@@ -19,9 +19,9 @@ class Taxes:
     cbs_in_icms_base: bool = True
 
 
-def regime_on(day: date) -> str:
+def regime_on(day: date, cbs_start: date) -> str:
     """Federal tax regime in force on the given day."""
-    return REGIME_CBS_IBS if day >= CBS_START else REGIME_PIS_COFINS
+    return REGIME_CBS_IBS if day >= cbs_start else REGIME_PIS_COFINS
 
 
 def tax_factor(taxes: Taxes, regime: str) -> float:

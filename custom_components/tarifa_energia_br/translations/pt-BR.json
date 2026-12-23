@@ -16,17 +16,19 @@
           "aneel_agent": "Distribuidora",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (a partir de 2027)",
+          "cbs_ibs": "CBS + IBS",
           "cbs_in_icms_base": "CBS/IBS entram na base do ICMS",
-          "flag": "Bandeira tarifária"
+          "flag": "Bandeira tarifária",
+          "cbs_start": "Início da CBS/IBS"
         },
         "data_description": {
           "aneel_agent": "Nome comercial com o código da ANEEL entre parênteses.",
           "icms": "Alíquota impressa na conta.",
-          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
-          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
-          "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
-          "flag": "No modo automático, a cor vem da ANEEL."
+          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado no início da CBS/IBS.",
+          "cbs_ibs": "Padrão: 10,4% de CBS + 0,1% de IBS.",
+          "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta com CBS/IBS.",
+          "flag": "No modo automático, a cor vem da ANEEL.",
+          "cbs_start": "Dia em que a CBS substitui o PIS/COFINS. O STF adiou para 01/03/2027; altere se a data mudar de novo."
         }
       },
       "manual": {
@@ -39,25 +41,27 @@
           "bill_tax_regime": "Impostos federais da conta usada",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (a partir de 2027)",
+          "cbs_ibs": "CBS + IBS",
           "cbs_in_icms_base": "CBS/IBS entram na base do ICMS",
-          "flag": "Bandeira tarifária"
+          "flag": "Bandeira tarifária",
+          "cbs_start": "Início da CBS/IBS"
         },
         "data_description": {
           "distributor": "Exemplo: Enel SP. Usado como nome do dispositivo.",
           "rate": "Valor total por kWh (TE + TUSD), sem o adicional de bandeira.",
-          "bill_tax_regime": "Só importa se o valor já inclui impostos. Contas até dezembro de 2026 usam PIS/COFINS.",
+          "bill_tax_regime": "Só importa se o valor já inclui impostos. Contas anteriores ao início da CBS/IBS usam PIS/COFINS.",
           "icms": "Alíquota impressa na conta.",
-          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
-          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
-          "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
-          "flag": "No modo automático, a cor vem da ANEEL."
+          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado no início da CBS/IBS.",
+          "cbs_ibs": "Padrão: 10,4% de CBS + 0,1% de IBS.",
+          "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta com CBS/IBS.",
+          "flag": "No modo automático, a cor vem da ANEEL.",
+          "cbs_start": "Dia em que a CBS substitui o PIS/COFINS. O STF adiou para 01/03/2027; altere se a data mudar de novo."
         }
       }
     },
     "error": {
       "rate_too_low": "Valor muito baixo. Use o preço do kWh da conta, por exemplo 0,99.",
-      "future_regime": "Contas até dezembro de 2026 usam PIS/COFINS.",
+      "future_regime": "Contas anteriores ao início da CBS/IBS usam PIS/COFINS.",
       "missing_taxes": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta.",
       "required_value": "Informe um valor."
     },
@@ -76,24 +80,26 @@
           "bill_tax_regime": "Impostos federais da conta usada",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (a partir de 2027)",
+          "cbs_ibs": "CBS + IBS",
           "cbs_in_icms_base": "CBS/IBS entram na base do ICMS",
-          "flag": "Bandeira tarifária"
+          "flag": "Bandeira tarifária",
+          "cbs_start": "Início da CBS/IBS"
         },
         "data_description": {
           "rate": "Valor total por kWh (TE + TUSD), sem o adicional de bandeira.",
-          "bill_tax_regime": "Só importa se o valor já inclui impostos. Contas até dezembro de 2026 usam PIS/COFINS.",
+          "bill_tax_regime": "Só importa se o valor já inclui impostos. Contas anteriores ao início da CBS/IBS usam PIS/COFINS.",
           "icms": "Alíquota impressa na conta.",
-          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado em 2027.",
-          "cbs_ibs": "Padrão de 2027: 10,4% de CBS + 0,1% de IBS.",
-          "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta de 2027.",
-          "flag": "No modo automático, a cor vem da ANEEL."
+          "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado no início da CBS/IBS.",
+          "cbs_ibs": "Padrão: 10,4% de CBS + 0,1% de IBS.",
+          "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta com CBS/IBS.",
+          "flag": "No modo automático, a cor vem da ANEEL.",
+          "cbs_start": "Dia em que a CBS substitui o PIS/COFINS. O STF adiou para 01/03/2027; altere se a data mudar de novo."
         }
       }
     },
     "error": {
       "rate_too_low": "Valor muito baixo. Use o preço do kWh da conta, por exemplo 0,99.",
-      "future_regime": "Contas até dezembro de 2026 usam PIS/COFINS.",
+      "future_regime": "Contas anteriores ao início da CBS/IBS usam PIS/COFINS.",
       "missing_taxes": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta.",
       "required_value": "Informe um valor."
     }
@@ -107,8 +113,8 @@
     },
     "bill_tax_regime": {
       "options": {
-        "pis_cofins": "PIS/COFINS (até dez/2026)",
-        "cbs_ibs": "CBS/IBS (a partir de jan/2027)"
+        "pis_cofins": "PIS/COFINS (regime atual)",
+        "cbs_ibs": "CBS/IBS (novo regime)"
       }
     },
     "flag": {

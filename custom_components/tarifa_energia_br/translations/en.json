@@ -16,17 +16,19 @@
           "aneel_agent": "Distributor",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (from 2027)",
+          "cbs_ibs": "CBS + IBS",
           "cbs_in_icms_base": "CBS/IBS included in the ICMS base",
-          "flag": "Tariff flag"
+          "flag": "Tariff flag",
+          "cbs_start": "CBS/IBS start date"
         },
         "data_description": {
           "aneel_agent": "Commercial name with the ANEEL code in parentheses.",
           "icms": "Rate printed on the bill.",
-          "pis_cofins": "Sum of both rates printed on the bill. No longer applied from 2027.",
-          "cbs_ibs": "2027 default: 10.4% CBS + 0.1% IBS.",
-          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first 2027 bill.",
-          "flag": "In automatic mode, the color comes from ANEEL."
+          "pis_cofins": "Sum of both rates printed on the bill. No longer applied once CBS/IBS starts.",
+          "cbs_ibs": "Default: 10.4% CBS + 0.1% IBS.",
+          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first bill with CBS/IBS.",
+          "flag": "In automatic mode, the color comes from ANEEL.",
+          "cbs_start": "Day CBS replaces PIS/COFINS. The Supreme Court moved it to 2027-03-01; change it if the date moves again."
         }
       },
       "manual": {
@@ -39,25 +41,27 @@
           "bill_tax_regime": "Federal taxes on the bill used",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (from 2027)",
+          "cbs_ibs": "CBS + IBS",
           "cbs_in_icms_base": "CBS/IBS included in the ICMS base",
-          "flag": "Tariff flag"
+          "flag": "Tariff flag",
+          "cbs_start": "CBS/IBS start date"
         },
         "data_description": {
           "distributor": "Example: Enel SP. Used as the device name.",
           "rate": "Total price per kWh (TE + TUSD), without the flag surcharge.",
-          "bill_tax_regime": "Only matters if the rate includes taxes. Bills up to December 2026 use PIS/COFINS.",
+          "bill_tax_regime": "Only matters if the rate includes taxes. Bills before the CBS/IBS start use PIS/COFINS.",
           "icms": "Rate printed on the bill.",
-          "pis_cofins": "Sum of both rates printed on the bill. No longer applied from 2027.",
-          "cbs_ibs": "2027 default: 10.4% CBS + 0.1% IBS.",
-          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first 2027 bill.",
-          "flag": "In automatic mode, the color comes from ANEEL."
+          "pis_cofins": "Sum of both rates printed on the bill. No longer applied once CBS/IBS starts.",
+          "cbs_ibs": "Default: 10.4% CBS + 0.1% IBS.",
+          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first bill with CBS/IBS.",
+          "flag": "In automatic mode, the color comes from ANEEL.",
+          "cbs_start": "Day CBS replaces PIS/COFINS. The Supreme Court moved it to 2027-03-01; change it if the date moves again."
         }
       }
     },
     "error": {
       "rate_too_low": "Value too low. Use the price per kWh from the bill, for example 0.99.",
-      "future_regime": "Bills up to December 2026 use PIS/COFINS.",
+      "future_regime": "Bills before the CBS/IBS start use PIS/COFINS.",
       "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill.",
       "required_value": "Enter a value."
     },
@@ -76,24 +80,26 @@
           "bill_tax_regime": "Federal taxes on the bill used",
           "icms": "ICMS",
           "pis_cofins": "PIS + COFINS",
-          "cbs_ibs": "CBS + IBS (from 2027)",
+          "cbs_ibs": "CBS + IBS",
           "cbs_in_icms_base": "CBS/IBS included in the ICMS base",
-          "flag": "Tariff flag"
+          "flag": "Tariff flag",
+          "cbs_start": "CBS/IBS start date"
         },
         "data_description": {
           "rate": "Total price per kWh (TE + TUSD), without the flag surcharge.",
-          "bill_tax_regime": "Only matters if the rate includes taxes. Bills up to December 2026 use PIS/COFINS.",
+          "bill_tax_regime": "Only matters if the rate includes taxes. Bills before the CBS/IBS start use PIS/COFINS.",
           "icms": "Rate printed on the bill.",
-          "pis_cofins": "Sum of both rates printed on the bill. No longer applied from 2027.",
-          "cbs_ibs": "2027 default: 10.4% CBS + 0.1% IBS.",
-          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first 2027 bill.",
-          "flag": "In automatic mode, the color comes from ANEEL."
+          "pis_cofins": "Sum of both rates printed on the bill. No longer applied once CBS/IBS starts.",
+          "cbs_ibs": "Default: 10.4% CBS + 0.1% IBS.",
+          "cbs_in_icms_base": "São Paulo's tax authority position. Check your first bill with CBS/IBS.",
+          "flag": "In automatic mode, the color comes from ANEEL.",
+          "cbs_start": "Day CBS replaces PIS/COFINS. The Supreme Court moved it to 2027-03-01; change it if the date moves again."
         }
       }
     },
     "error": {
       "rate_too_low": "Value too low. Use the price per kWh from the bill, for example 0.99.",
-      "future_regime": "Bills up to December 2026 use PIS/COFINS.",
+      "future_regime": "Bills before the CBS/IBS start use PIS/COFINS.",
       "missing_taxes": "With a tax-inclusive rate, enter the ICMS and PIS + COFINS from the bill.",
       "required_value": "Enter a value."
     }
@@ -107,8 +113,8 @@
     },
     "bill_tax_regime": {
       "options": {
-        "pis_cofins": "PIS/COFINS (until Dec 2026)",
-        "cbs_ibs": "CBS/IBS (from Jan 2027)"
+        "pis_cofins": "PIS/COFINS (current regime)",
+        "cbs_ibs": "CBS/IBS (new regime)"
       }
     },
     "flag": {
