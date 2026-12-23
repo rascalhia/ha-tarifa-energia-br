@@ -96,7 +96,7 @@ SENSORS = (
         suggested_display_precision=1,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda r: round(r.tax_burden, 2),
-        attrs_fn=lambda r: {"regime": r.regime},
+        attrs_fn=lambda r: {"regime": r.regime, "cbs_start": r.cbs_start},
     ),
 )
 

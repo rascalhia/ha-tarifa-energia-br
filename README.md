@@ -4,7 +4,7 @@ Integração do Home Assistant que calcula o preço do kWh no Brasil, com tarifa
 
 - Busca a tarifa residencial da sua distribuidora nos [dados abertos da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica) e atualiza sozinha nos reajustes.
 - Busca a bandeira do mês nos [dados de bandeiras da ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
-- Aplica ICMS e PIS/COFINS e, a partir de 01/01/2027, troca sozinha para CBS/IBS.
+- Aplica ICMS e PIS/COFINS e, na data de início da CBS/IBS (01/03/2027 por padrão), troca sozinha para o novo regime.
 - Consulta a ANEEL uma vez por dia. Quando o mês ou a vigência da tarifa começa sem dados publicados, consulta a cada 3 horas até eles saírem.
 - Se a ANEEL estiver fora do ar, usa os últimos dados salvos e tenta de novo em 1 hora.
 
@@ -30,6 +30,7 @@ Nos dois casos, informe os impostos que aparecem na sua conta de luz:
 | PIS + COFINS | Soma das duas alíquotas da conta (por exemplo, 0,60 + 2,75 = 3,35) |
 | CBS + IBS | 10,5% em 2027 (10,4% + 0,1%) |
 | CBS/IBS na base do ICMS | Ligado por padrão, conforme o entendimento da Sefaz-SP |
+| Início da CBS/IBS | 01/03/2027 por padrão. A lei previa 01/01/2027, mas o STF homologou o adiamento. Altere se a data mudar de novo |
 | Bandeira | Automática ou uma cor fixa |
 
 No modo manual, informe também a tarifa e se ela está com ou sem impostos. A tarifa sem impostos aparece na coluna "Tarifa unit" da conta (TUSD + TE).
@@ -55,11 +56,11 @@ No painel de Energia, escolha **Usar uma entidade com o preço atual** e selecio
 
 ## Cálculo
 
-Até 31/12/2026:
+Antes do início da CBS/IBS:
 
     final = (tarifa + bandeira) ÷ [(1 − PIS/COFINS) × (1 − ICMS)]
 
-A partir de 01/01/2027, com CBS/IBS na base do ICMS:
+A partir do início da CBS/IBS, com CBS/IBS na base do ICMS:
 
     final = (tarifa + bandeira) × (1 + CBS/IBS) ÷ (1 − ICMS)
 
@@ -72,5 +73,6 @@ Com CBS/IBS fora da base do ICMS:
 - A busca na ANEEL cobre só a tarifa residencial convencional. Tarifa social, tarifa branca e geração distribuída usam o modo manual.
 - Se a vigência da tarifa terminar antes de a ANEEL publicar a nova, a última é mantida e o atributo `provisional` fica `true`. O mesmo vale para a bandeira.
 - O ICMS não muda sozinho por faixa de consumo.
-- A regra de 2027 ainda precisa ser conferida com uma conta real.
+- A regra da CBS/IBS ainda precisa ser conferida com uma conta real.
+- O adiamento da CBS/IBS para 01/03/2027 ainda será analisado pelo Plenário do STF. Se ele mudar a data, ajuste o campo **Início da CBS/IBS**.
 - Não inclui iluminação pública (COSIP), multas nem cashback da tarifa social.

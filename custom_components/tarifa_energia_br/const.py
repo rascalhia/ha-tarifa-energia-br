@@ -13,6 +13,7 @@ CONF_ICMS = "icms"
 CONF_PIS_COFINS = "pis_cofins"
 CONF_CBS_IBS = "cbs_ibs"
 CONF_CBS_IN_ICMS_BASE = "cbs_in_icms_base"
+CONF_CBS_START = "cbs_start"
 CONF_FLAG = "flag"
 
 WITH_TAXES = "with_taxes"
@@ -20,8 +21,10 @@ WITHOUT_TAXES = "without_taxes"
 
 REGIME_PIS_COFINS = "pis_cofins"
 REGIME_CBS_IBS = "cbs_ibs"
-# Date CBS replaces PIS/COFINS (Complementary Law 214/2025).
-CBS_START = date(2027, 1, 1)
+# Date CBS replaces PIS/COFINS. Complementary Law 214/2025 set 2027-01-01;
+# an agreement approved by the Supreme Court on 2026-12-22 moved it to
+# 2027-03-01. Editable in the UI in case it changes again.
+DEFAULT_CBS_START = date(2027, 3, 1)
 # 2027 rates: CBS 10.4% + IBS 0.1%. Editable in the UI.
 DEFAULT_CBS_IBS = 10.5
 

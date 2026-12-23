@@ -158,9 +158,9 @@ async def test_green_keeps_bill_rate(hass, in_december, aioclient_mock):
     assert state.attributes["provisional"] is False
 
 
-async def test_new_year(hass, in_december, aioclient_mock):
+async def test_cbs_starts_on_configured_date(hass, in_december, aioclient_mock):
     _mock(aioclient_mock)
-    await _setup(hass)
+    await _setup(hass, cbs_start="2027-01-01")
     in_december.move_to("2027-01-01 03:00:02+00:00")
     # Only the date changes: no new ANEEL download needed.
     async_fire_time_changed(hass)
@@ -445,3 +445,57 @@ async def test_new_month_triggers_lookup(hass, in_december, aioclient_mock):
     await hass.async_block_till_done()
     assert _activation_calls(aioclient_mock) == 1
     assert coordinator.update_interval == PROVISIONAL_INTERVAL
+
+
+async def test_cbs_default_start_is_march(hass, in_december, aioclient_mock):
+    # Entries without the option (created before 0.2.2) use the default date.
+    _mock(aioclient_mock)
+    await _setup(hass)
+    in_december.move_to("2027-01-01 03:00:02+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    state = hass.states.get(FINAL)
+    assert state.attributes["tax_regime"] == "pis_cofins"
+    assert float(state.state) == pytest.approx(0.99)
+    burden = hass.states.get("sensor.energia_enel_sp_tax_burden")
+    assert burden.attributes["cbs_start"] == "2027-03-01"
+    in_december.move_to("2027-03-01 03:00:02+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    state = hass.states.get(FINAL)
+    assert state.attributes["tax_regime"] == "cbs_ibs"
+    assert float(state.state) == pytest.approx(0.99 * (1 - 0.049) * 1.105, abs=1e-5)
+
+
+async def test_cbs_start_is_saved_from_form(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    form = await _start(hass, "aneel")
+    schema = form["data_schema"].schema
+    default = next(key for key in schema if key == "cbs_start").default()
+    assert default == "2027-03-01"
+    done = await hass.config_entries.flow.async_configure(
+        form["flow_id"],
+        {
+            "aneel_agent": "ELETROPAULO",
+            **TAXES,
+            "cbs_ibs": 10.5,
+            "cbs_in_icms_base": True,
+            "cbs_start": "2027-01-01",
+            "flag": "automatic",
+        },
+    )
+    assert done["options"]["cbs_start"] == "2027-01-01"
+
+
+async def test_bill_regime_checked_against_start_date(
+    hass, in_december, aioclient_mock
+):
+    _mock(aioclient_mock)
+    entry = await _setup(hass)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    # A CBS/IBS bill is accepted once the configured start date has passed.
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {**OPTIONS, "bill_tax_regime": "cbs_ibs", "cbs_start": "2026-12-01"},
+    )
+    assert result["type"] == "create_entry"

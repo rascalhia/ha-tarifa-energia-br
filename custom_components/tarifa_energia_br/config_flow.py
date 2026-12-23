@@ -1,5 +1,6 @@
 """UI configuration."""
 
+from datetime import date
 from typing import Any
 
 from homeassistant.config_entries import (
@@ -12,6 +13,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    DateSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -28,11 +30,11 @@ from . import aneel
 from .calculation import regime_on
 from .const import (
     AUTOMATIC,
-    CBS_START,
     CONF_AGENT,
     CONF_BILL_REGIME,
     CONF_CBS_IBS,
     CONF_CBS_IN_ICMS_BASE,
+    CONF_CBS_START,
     CONF_DISTRIBUTOR,
     CONF_FLAG,
     CONF_ICMS,
@@ -40,6 +42,7 @@ from .const import (
     CONF_RATE,
     CONF_RATE_TYPE,
     DEFAULT_CBS_IBS,
+    DEFAULT_CBS_START,
     DOMAIN,
     FORCEABLE_FLAGS,
     MIN_RATE,
@@ -78,6 +81,9 @@ def _tax_fields() -> dict:
         vol.Optional(CONF_PIS_COFINS): _number(0, 20, "%"),
         vol.Required(CONF_CBS_IBS, default=DEFAULT_CBS_IBS): _number(0, 40, "%"),
         vol.Required(CONF_CBS_IN_ICMS_BASE, default=True): BooleanSelector(),
+        vol.Required(
+            CONF_CBS_START, default=DEFAULT_CBS_START.isoformat()
+        ): DateSelector(),
         vol.Required(CONF_FLAG, default=AUTOMATIC): _select(
             [AUTOMATIC, *FORCEABLE_FLAGS], CONF_FLAG
         ),
@@ -85,7 +91,7 @@ def _tax_fields() -> dict:
 
 
 def _manual_fields() -> dict:
-    regime = regime_on(dt_util.now().date())
+    regime = regime_on(dt_util.now().date(), DEFAULT_CBS_START)
     return {
         vol.Optional(CONF_RATE): _number(0.01, 10, "R$/kWh"),
         vol.Required(CONF_RATE_TYPE, default=WITH_TAXES): _select(
@@ -96,6 +102,11 @@ def _manual_fields() -> dict:
         ),
         **_tax_fields(),
     }
+
+
+def _cbs_start(data: dict[str, Any]) -> date:
+    value = data.get(CONF_CBS_START)
+    return date.fromisoformat(value) if value else DEFAULT_CBS_START
 
 
 def _validate(data: dict[str, Any], manual: bool) -> dict[str, str]:
@@ -113,7 +124,7 @@ def _validate(data: dict[str, Any], manual: bool) -> dict[str, str]:
     if (
         taxes_included
         and data[CONF_BILL_REGIME] == REGIME_CBS_IBS
-        and dt_util.now().date() < CBS_START
+        and dt_util.now().date() < _cbs_start(data)
     ):
         errors[CONF_BILL_REGIME] = "future_regime"
     if (taxes_included or not manual) and data[CONF_ICMS] == 0 == data[CONF_PIS_COFINS]:

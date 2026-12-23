@@ -19,11 +19,13 @@ from .const import (
     CONF_BILL_REGIME,
     CONF_CBS_IBS,
     CONF_CBS_IN_ICMS_BASE,
+    CONF_CBS_START,
     CONF_FLAG,
     CONF_ICMS,
     CONF_PIS_COFINS,
     CONF_RATE,
     CONF_RATE_TYPE,
+    DEFAULT_CBS_START,
     DOMAIN,
     FALLBACK_SURCHARGES,
     GREEN,
@@ -51,6 +53,7 @@ class RateResult:
     final_rate: float
     tax_burden: float
     rate_source: str
+    cbs_start: str = ""
     resolution: str | None = None
     rate_valid_from: str | None = None
     rate_valid_until: str | None = None
@@ -98,6 +101,12 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             PROVISIONAL_INTERVAL if self.needs_fresh_data(data) else UPDATE_INTERVAL
         )
         return {**data, "from_cache": False}
+
+    @property
+    def cbs_start(self) -> date:
+        """Day the CBS/IBS regime starts, as configured."""
+        value = self.config_entry.options.get(CONF_CBS_START)
+        return date.fromisoformat(value) if value else DEFAULT_CBS_START
 
     def needs_fresh_data(self, data: dict | None = None) -> bool:
         """Whether today's flag or rate is missing or carried over."""
@@ -149,7 +158,7 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
         if not tariff and options[CONF_RATE_TYPE] == WITH_TAXES:
             # Strip taxes using the regime of the bill the rate came from.
             base /= tax_factor(taxes, options[CONF_BILL_REGIME])
-        regime = regime_on(day)
+        regime = regime_on(day, self.cbs_start)
         factor = tax_factor(taxes, regime)
         surcharge = rs_mwh / 1000
         return RateResult(
@@ -164,6 +173,7 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             final_rate=(base + surcharge) * factor,
             tax_burden=(1 - 1 / factor) * 100,
             rate_source=source,
+            cbs_start=self.cbs_start.isoformat(),
             resolution=tariff[4] if tariff else None,
             rate_valid_from=tariff[0] if tariff else None,
             rate_valid_until=tariff[1] if tariff else None,
