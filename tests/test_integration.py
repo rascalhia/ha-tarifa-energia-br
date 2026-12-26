@@ -499,3 +499,6 @@ async def test_bill_regime_checked_against_start_date(
         {**OPTIONS, "bill_tax_regime": "cbs_ibs", "cbs_start": "2026-12-01"},
     )
     assert result["type"] == "create_entry"
+    # Saving reloads the entry: wait for it, or its timer outlives the test.
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
