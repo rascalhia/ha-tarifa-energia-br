@@ -1,6 +1,27 @@
-# Tarifa de Energia BR
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rascalhia/ha-tarifa-energia-br/main/custom_components/tarifa_energia_br/brand/icon.png" alt="" width="120">
+</p>
 
-Integração do Home Assistant que calcula o preço do kWh no Brasil, com tarifa da distribuidora, bandeira tarifária e impostos.
+<h1 align="center">Tarifa de Energia BR</h1>
+
+<p align="center">
+  O preço real do kWh no Home Assistant, com a tarifa da sua distribuidora, a bandeira do mês e os impostos.
+</p>
+
+<p align="center">
+  <a href="https://github.com/rascalhia/ha-tarifa-energia-br/releases"><img src="https://img.shields.io/github/v/release/rascalhia/ha-tarifa-energia-br" alt="Versão"></a>
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-personalizado-41BDF5.svg" alt="HACS"></a>
+  <a href="https://github.com/rascalhia/ha-tarifa-energia-br/actions/workflows/validate.yml"><img src="https://github.com/rascalhia/ha-tarifa-energia-br/actions/workflows/validate.yml/badge.svg" alt="Validação"></a>
+  <a href="https://github.com/rascalhia/ha-tarifa-energia-br/blob/main/LICENSE"><img src="https://img.shields.io/github/license/rascalhia/ha-tarifa-energia-br" alt="Licença"></a>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rascalhia/ha-tarifa-energia-br/main/docs/images/how-it-works.png" alt="A integração busca na ANEEL a bandeira do mês e a tarifa da distribuidora, aplica os impostos da sua conta e entrega a tarifa final por kWh para o painel de Energia" width="800">
+</p>
+
+## Por que usar
+
+Um valor fixo de kWh num helper fica errado sempre que muda a bandeira, a distribuidora reajusta a tarifa ou mudam os impostos. Esta integração acompanha tudo isso sozinha:
 
 - Busca a tarifa residencial da sua distribuidora nos [dados abertos da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica) e atualiza sozinha nos reajustes.
 - Busca a bandeira do mês nos [dados de bandeiras da ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias).
@@ -8,12 +29,24 @@ Integração do Home Assistant que calcula o preço do kWh no Brasil, com tarifa
 - Consulta a ANEEL uma vez por dia. Quando o mês ou a vigência da tarifa começa sem dados publicados, consulta a cada 3 horas até eles saírem.
 - Se a ANEEL estiver fora do ar, usa os últimos dados salvos e tenta de novo em 1 hora.
 
+Numa conta real da Enel SP, o kWh com impostos saiu a R$ 0,99586. A integração calculou R$ 0,9960.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rascalhia/ha-tarifa-energia-br/main/docs/images/device.png" alt="Tela do dispositivo no Home Assistant com bandeira verde, tarifa final de R$ 0,9960 por kWh, tarifa sem impostos de R$ 0,7894 e carga de impostos de 20,8%" width="320">
+</p>
+
 ## Instalação
+
+[![Abrir no HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rascalhia&repository=ha-tarifa-energia-br&category=integration)
+
+Ou, manualmente:
 
 1. No HACS, abra **⋮ → Repositórios personalizados**.
 2. Adicione `https://github.com/rascalhia/ha-tarifa-energia-br` com o tipo **Integração**.
 3. Baixe a integração e reinicie o Home Assistant.
 4. Em **Configurações → Dispositivos e serviços**, adicione **Tarifa de Energia BR**.
+
+[![Adicionar integração](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tarifa_energia_br)
 
 ## Configuração
 
