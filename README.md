@@ -87,6 +87,54 @@ O sensor **Tarifa sem impostos** mostra também a resolução da ANEEL e o perí
 
 No painel de Energia, escolha **Usar uma entidade com o preço atual** e selecione **Tarifa final**.
 
+## Exemplo: aviso quando a bandeira muda
+
+Esta automação manda uma notificação para o celular quando a ANEEL muda a bandeira, já com a tarifa final atualizada e o adicional por kWh. Ela ignora as passagens por indisponível, como num reinício do Home Assistant.
+
+Troque os IDs dos sensores pelos da sua instalação (eles dependem da distribuidora e do idioma do Home Assistant) e o `notify.mobile_app_seu_celular` pelo seu serviço de notificação.
+
+```yaml
+alias: Energia - Bandeira tarifária mudou
+description: >-
+  Avisa quando a ANEEL muda a bandeira, com a tarifa final já atualizada e o
+  adicional por kWh. Ignora passagens por indisponível.
+triggers:
+  - trigger: state
+    entity_id: sensor.energia_enel_sp_eletropaulo_bandeira_tarifaria
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+actions:
+  - delay: "00:00:05"
+  - action: notify.mobile_app_seu_celular
+    data:
+      title: >-
+        ⚡ Bandeira {{ nomes.get(trigger.to_state.state, trigger.to_state.state)
+        }}
+      message: >-
+        Antes: {{ nomes.get(trigger.from_state.state, trigger.from_state.state)
+        }}. Tarifa final: R$ {{ '%.4f' |
+        format(states('sensor.energia_enel_sp_eletropaulo_tarifa_final') |
+        float(0)) }}/kWh (adicional de R$ {{ '%.4f' |
+        format(states('sensor.energia_enel_sp_eletropaulo_adicional_da_bandeira')
+        | float(0)) }}).
+      data:
+        tag: bandeira_tarifaria
+variables:
+  nomes:
+    green: verde
+    yellow: amarela
+    red_1: vermelha patamar 1
+    red_2: vermelha patamar 2
+    water_scarcity: escassez hídrica
+mode: single
+```
+
+O estado do sensor de bandeira vem em inglês (`green`, `yellow`, `red_1`, `red_2`, `water_scarcity`), e a interface mostra a tradução. Por isso a variável `nomes` converte os valores para o texto da notificação. A `tag` faz cada aviso novo substituir o anterior no celular.
+
 ## Cálculo
 
 Antes do início da CBS/IBS:
