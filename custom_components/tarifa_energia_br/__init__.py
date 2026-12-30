@@ -16,6 +16,7 @@ type TariffConfigEntry = ConfigEntry[TariffCoordinator]
 async def async_setup_entry(hass: HomeAssistant, entry: TariffConfigEntry) -> bool:
     """Set up the integration."""
     coordinator = TariffCoordinator(hass, entry)
+    await coordinator.async_load_cycle()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
@@ -39,6 +40,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: TariffConfigEntry) -> bo
     entry.async_on_unload(
         async_track_time_change(hass, _new_day, hour=0, minute=0, second=1)
     )
+    if unsubscribe := coordinator.async_track_consumption():
+        entry.async_on_unload(unsubscribe)
     entry.async_on_unload(entry.add_update_listener(_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

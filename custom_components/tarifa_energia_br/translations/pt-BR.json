@@ -83,25 +83,36 @@
           "cbs_ibs": "CBS + IBS",
           "cbs_in_icms_base": "CBS/IBS entram na base do ICMS",
           "flag": "Bandeira tarifária",
-          "cbs_start": "Início da CBS/IBS"
+          "cbs_start": "Início da CBS/IBS",
+          "icms_mode": "ICMS",
+          "consumption_sensor": "Sensor de consumo do ciclo",
+          "cycle_start_day": "Dia em que o ciclo recomeça",
+          "state": "Estado"
         },
         "data_description": {
           "rate": "Valor total por kWh (TE + TUSD), sem o adicional de bandeira.",
           "bill_tax_regime": "Só importa se o valor já inclui impostos. Contas anteriores ao início da CBS/IBS usam PIS/COFINS.",
-          "icms": "Alíquota impressa na conta.",
+          "icms": "Usado quando o ICMS é fixo, e como reserva se as faixas ou o sensor estiverem indisponíveis.",
           "pis_cofins": "Soma das duas alíquotas impressas na conta. Deixa de ser aplicado no início da CBS/IBS.",
           "cbs_ibs": "Padrão: 10,4% de CBS + 0,1% de IBS.",
           "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta com CBS/IBS.",
           "flag": "No modo automático, a cor vem da ANEEL.",
-          "cbs_start": "Dia em que a CBS substitui o PIS/COFINS. O STF adiou para 01/03/2027; altere se a data mudar de novo."
-        }
+          "cbs_start": "Dia em que a CBS substitui o PIS/COFINS. O STF adiou para 01/03/2027; altere se a data mudar de novo.",
+          "icms_mode": "Fixo usa a alíquota acima. Pelo consumo escolhe a faixa do seu estado com o consumo projetado do ciclo (faixas do Watt Certo, licença ODbL 1.0).",
+          "consumption_sensor": "Energia acumulada desde o início do ciclo, em kWh. Pode ser um utility meter ou uma soma deles.",
+          "cycle_start_day": "Usado só se o sensor não informar o início e o fim do ciclo (utility meter informa).",
+          "state": "Esta distribuidora atende mais de um estado, com faixas diferentes."
+        },
+        "description": "Faixas de ICMS por estado: Watt Certo (wattcerto.com.br), dados sob a licença ODbL 1.0 (opendatacommons.org/licenses/odbl). Tarifas e bandeiras: dados abertos da ANEEL."
       }
     },
     "error": {
       "rate_too_low": "Valor muito baixo. Use o preço do kWh da conta, por exemplo 0,99.",
       "future_regime": "Contas anteriores ao início da CBS/IBS usam PIS/COFINS.",
       "missing_taxes": "Com o valor com impostos, informe o ICMS e o PIS + COFINS da conta.",
-      "required_value": "Informe um valor."
+      "required_value": "Informe um valor.",
+      "no_icms_brackets": "O Watt Certo não tem faixas de ICMS para esta distribuidora.",
+      "watt_certo_unavailable": "Não foi possível consultar o Watt Certo. Tente de novo."
     }
   },
   "selector": {
@@ -124,6 +135,12 @@
         "yellow": "Amarela",
         "red_1": "Vermelha patamar 1",
         "red_2": "Vermelha patamar 2"
+      }
+    },
+    "icms_mode": {
+      "options": {
+        "fixed": "Fixo",
+        "by_consumption": "Pelo consumo do ciclo"
       }
     }
   },
@@ -153,6 +170,9 @@
       },
       "last_update": {
         "name": "Última consulta à ANEEL"
+      },
+      "projected_consumption": {
+        "name": "Consumo projetado do ciclo"
       }
     }
   }

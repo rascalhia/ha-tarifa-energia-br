@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -10,15 +11,16 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import TariffConfigEntry
-from .const import CONF_DISTRIBUTOR, DOMAIN, FLAGS
+from .const import CONF_DISTRIBUTOR, DOMAIN, FLAGS, WATT_CERTO_ATTRIBUTION
 from .coordinator import RateResult, TariffCoordinator
 
 RS_PER_KWH = "R$/kWh"
@@ -96,7 +98,11 @@ SENSORS = (
         suggested_display_precision=1,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda r: round(r.tax_burden, 2),
-        attrs_fn=lambda r: {"regime": r.regime, "cbs_start": r.cbs_start},
+        attrs_fn=lambda r: {
+            "regime": r.regime,
+            "cbs_start": r.cbs_start,
+            **r.icms_details,
+        },
     ),
 )
 
@@ -112,13 +118,20 @@ async def async_setup_entry(
         [
             *(TariffSensor(coordinator, d) for d in SENSORS),
             LastUpdateSensor(coordinator),
+            ProjectedConsumptionSensor(coordinator),
         ]
     )
 
 
 class _BaseEntity(CoordinatorEntity[TariffCoordinator], SensorEntity):
     _attr_has_entity_name = True
-    _attr_attribution = "ANEEL open data"
+
+    @property
+    def attribution(self) -> str:
+        """Data sources, with Watt Certo when its ICMS brackets are used."""
+        if self.coordinator.icms_by_consumption:
+            return f"ANEEL open data; {WATT_CERTO_ATTRIBUTION}"
+        return "ANEEL open data"
 
     def __init__(self, coordinator: TariffCoordinator, key: str) -> None:
         super().__init__(coordinator)
@@ -183,3 +196,46 @@ class LastUpdateSensor(_BaseEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Whether the data came from the saved copy."""
         return {"from_cache": self.coordinator.data["from_cache"]}
+
+
+class ProjectedConsumptionSensor(_BaseEntity):
+    """Projected consumption of the billing cycle, used to pick the ICMS bracket.
+
+    Disabled by default: it changes often and is only useful to check the
+    bracket choice.
+    """
+
+    _attr_translation_key = "projected_consumption"
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_suggested_display_precision = 0
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+    _attr_icon = "mdi:chart-line"
+
+    def __init__(self, coordinator: TariffCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, "projected_consumption")
+
+    async def async_added_to_hass(self) -> None:
+        """Refresh the projection every 15 minutes."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass,
+                lambda _now: self.async_write_ha_state(),
+                timedelta(minutes=15),
+            )
+        )
+
+    @property
+    def available(self) -> bool:
+        """Available while ICMS follows the consumption."""
+        return super().available and self.native_value is not None
+
+    @property
+    def native_value(self) -> float | None:
+        """Projected kWh for the cycle."""
+        result = self.coordinator.calculate()
+        if result is None or result.projected_kwh is None:
+            return None
+        return round(result.projected_kwh, 1)

@@ -14,6 +14,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -26,7 +28,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import aneel
+from . import aneel, wattcerto
 from .calculation import regime_on
 from .const import (
     AUTOMATIC,
@@ -35,16 +37,22 @@ from .const import (
     CONF_CBS_IBS,
     CONF_CBS_IN_ICMS_BASE,
     CONF_CBS_START,
+    CONF_CONSUMPTION_SENSOR,
+    CONF_CYCLE_START_DAY,
     CONF_DISTRIBUTOR,
     CONF_FLAG,
     CONF_ICMS,
+    CONF_ICMS_MODE,
     CONF_PIS_COFINS,
     CONF_RATE,
     CONF_RATE_TYPE,
+    CONF_STATE,
     DEFAULT_CBS_IBS,
     DEFAULT_CBS_START,
     DOMAIN,
     FORCEABLE_FLAGS,
+    ICMS_BY_CONSUMPTION,
+    ICMS_FIXED,
     MIN_RATE,
     REGIME_CBS_IBS,
     REGIME_PIS_COFINS,
@@ -88,6 +96,37 @@ def _tax_fields() -> dict:
             [AUTOMATIC, *FORCEABLE_FLAGS], CONF_FLAG
         ),
     }
+
+
+def _icms_fields(states: list[str]) -> dict:
+    fields: dict = {
+        vol.Required(CONF_ICMS_MODE, default=ICMS_FIXED): _select(
+            [ICMS_FIXED, ICMS_BY_CONSUMPTION], CONF_ICMS_MODE
+        ),
+        vol.Optional(CONF_CONSUMPTION_SENSOR): EntitySelector(
+            EntitySelectorConfig(domain="sensor", device_class="energy")
+        ),
+        vol.Required(CONF_CYCLE_START_DAY, default=1): NumberSelector(
+            NumberSelectorConfig(min=1, max=31, step=1, mode=NumberSelectorMode.BOX)
+        ),
+    }
+    if len(states) > 1:
+        fields[vol.Optional(CONF_STATE)] = SelectSelector(
+            SelectSelectorConfig(options=states, mode=SelectSelectorMode.DROPDOWN)
+        )
+    return fields
+
+
+def _aneel_option_fields(states: list[str]) -> dict:
+    taxes = _tax_fields()
+    keys = list(taxes)
+    icms_index = keys.index(CONF_ICMS) + 1
+    ordered = dict(
+        zip(keys[:icms_index], [taxes[k] for k in keys[:icms_index]], strict=True)
+    )
+    ordered.update(_icms_fields(states))
+    ordered.update({key: taxes[key] for key in keys[icms_index:]})
+    return ordered
 
 
 def _manual_fields() -> dict:
@@ -214,15 +253,52 @@ class TariffConfigFlow(ConfigFlow, domain=DOMAIN):
 class TariffOptionsFlow(OptionsFlow):
     """Change the taxes (and the rate, for manual entries) later."""
 
+    def __init__(self) -> None:
+        """Initialize the flow."""
+        self._icms_states: list[str] | None = None
+
+    async def _load_icms_states(self) -> list[str] | None:
+        """States where Watt Certo has ICMS brackets for this distributor."""
+        if self._icms_states is None:
+            try:
+                brackets = await wattcerto.fetch(async_get_clientsession(self.hass))
+            except wattcerto.WattCertoError:
+                return None
+            self._icms_states = sorted(
+                brackets.get(self.config_entry.data[CONF_AGENT], {})
+            )
+        return self._icms_states
+
+    async def _validate_icms(self, data: dict[str, Any]) -> dict[str, str]:
+        if data.get(CONF_ICMS_MODE) != ICMS_BY_CONSUMPTION:
+            return {}
+        if not data.get(CONF_CONSUMPTION_SENSOR):
+            return {CONF_CONSUMPTION_SENSOR: "required_value"}
+        states = await self._load_icms_states()
+        if states is None:
+            return {"base": "watt_certo_unavailable"}
+        if not states:
+            return {CONF_ICMS_MODE: "no_icms_brackets"}
+        if len(states) > 1 and data.get(CONF_STATE) not in states:
+            return {CONF_STATE: "required_value"}
+        return {}
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the current values for editing."""
         manual = CONF_AGENT not in self.config_entry.data
         errors: dict[str, str] = {}
-        if user_input is not None and not (errors := _validate(user_input, manual)):
-            return self.async_create_entry(data=user_input)
-        fields = _manual_fields() if manual else _tax_fields()
+        if user_input is not None:
+            errors = _validate(user_input, manual)
+            if not errors and not manual:
+                errors = await self._validate_icms(user_input)
+            if not errors:
+                return self.async_create_entry(data=user_input)
+        if manual:
+            fields = _manual_fields()
+        else:
+            fields = _aneel_option_fields(await self._load_icms_states() or [])
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(

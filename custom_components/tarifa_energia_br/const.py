@@ -15,6 +15,16 @@ CONF_CBS_IBS = "cbs_ibs"
 CONF_CBS_IN_ICMS_BASE = "cbs_in_icms_base"
 CONF_CBS_START = "cbs_start"
 CONF_FLAG = "flag"
+CONF_ICMS_MODE = "icms_mode"
+CONF_CONSUMPTION_SENSOR = "consumption_sensor"
+CONF_CYCLE_START_DAY = "cycle_start_day"
+CONF_STATE = "state"
+
+ICMS_FIXED = "fixed"
+ICMS_BY_CONSUMPTION = "by_consumption"
+# Days at the start of a cycle when the projection is still unreliable and
+# the previous cycle's total is used instead, when known.
+EARLY_CYCLE_DAYS = 5
 
 WITH_TAXES = "with_taxes"
 WITHOUT_TAXES = "without_taxes"
@@ -98,3 +108,7 @@ KNOWN_NAMES = {
     "ETO": "Energisa Tocantins",
     "LIGHT SESA": "Light",
 }
+
+# ICMS brackets per distributor, published by Watt Certo under ODbL 1.0.
+WATT_CERTO_URL = "https://wattcerto.com.br/dados/kwh_com_impostos.csv"
+WATT_CERTO_ATTRIBUTION = "ICMS: Watt Certo (ODbL 1.0)"
