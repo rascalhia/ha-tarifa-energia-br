@@ -31,16 +31,47 @@ jobs:
       - run: ruff check --output-format=github .
       - run: ruff format --check .
   tests:
+    # Latest Home Assistant: the version pinned in requirements_test.txt,
+    # bumped by Dependabot with each Home Assistant release.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          # Home Assistant's current releases need 3.14; on 3.13, pip silently installs an old one
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
       - name: Align dependencies with the versions pinned by Home Assistant
+        run: pip install -r requirements_test.txt -c "$(python .github/ha_constraints.py)"
+      - run: pytest
+  tests-minimum:
+    # Oldest supported Home Assistant, read from hacs.json.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install the minimum Home Assistant
         run: |
-          constraints=$(python -c "from pathlib import Path; import homeassistant; print(Path(homeassistant.__file__).parent / 'package_constraints.txt')")
-          pip install -r requirements_test.txt -c "$constraints"
+          minimum=$(python -c "import json; print(json.load(open('hacs.json'))['homeassistant'])")
+          echo "Testing against Home Assistant $minimum"
+          pip install "pytest-homeassistant==$minimum"
+          pip install "pytest-homeassistant==$minimum" -c "$(python .github/ha_constraints.py)"
+      - run: pytest
+  tests-beta:
+    # Upcoming Home Assistant, to spot breaking changes before the release.
+    # Weekly and on demand only; a failure here does not block anything.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install the latest Home Assistant, including betas
+        run: |
+          pip install --pre pytest-homeassistant
+          pip install --pre pytest-homeassistant -c "$(python .github/ha_constraints.py)"
+          python -c "import homeassistant.const as c; print('Testing against Home Assistant', c.__version__)"
       - run: pytest

@@ -37,6 +37,8 @@ Numa conta real da Enel SP, o kWh com impostos saiu a R$ 0,99586. A integração
 
 ## Instalação
 
+Requer o Home Assistant 2026.12 ou mais novo.
+
 [![Abrir no HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rascalhia&repository=ha-tarifa-energia-br&category=integration)
 
 Ou, manualmente:
