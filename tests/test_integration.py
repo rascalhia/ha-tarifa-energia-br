@@ -592,7 +592,9 @@ async def test_icms_from_projection(hass, in_december, aioclient_mock):
     assert burden["icms_bracket"] == "200+ kWh"
     assert burden["icms_basis"] == "projection"
     assert burden["cycle_source"] == "meter"
-    assert burden["icms_law"].startswith("https://legislacao.fazenda.sp.gov.br")
+    assert (
+        burden["icms_law"] == "https://legislacao.fazenda.sp.gov.br/Paginas/art052.aspx"
+    )
     assert "Watt Certo" in hass.states.get(FINAL).attributes["attribution"]
 
 
@@ -665,6 +667,7 @@ async def test_options_require_sensor(hass, in_december, aioclient_mock):
         flow["flow_id"],
         {**base, "icms_mode": "by_consumption", "consumption_sensor": HOUSE},
     )
+    await hass.async_block_till_done()
     assert result["type"] == "create_entry"
     assert entry.options["icms_mode"] == "by_consumption"
 
