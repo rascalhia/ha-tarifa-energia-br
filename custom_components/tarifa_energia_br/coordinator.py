@@ -54,6 +54,7 @@ from .const import (
     PROVISIONAL_INTERVAL,
     RETRY_INTERVAL,
     UPDATE_INTERVAL,
+    WATT_CERTO_ATTRIBUTION,
     WITH_TAXES,
 )
 
@@ -267,6 +268,7 @@ class TariffCoordinator(DataUpdateCoordinator[dict]):
             "cycle_start": start.date().isoformat(),
             "cycle_source": cycle_source,
             "icms_law": entry.get("source"),
+            "icms_source": WATT_CERTO_ATTRIBUTION,
             "icms_read_on": entry.get("read_on"),
         }
         return rate, details, projected

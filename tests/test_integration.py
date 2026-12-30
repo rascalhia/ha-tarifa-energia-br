@@ -596,6 +596,7 @@ async def test_icms_from_projection(hass, in_december, aioclient_mock):
         burden["icms_law"] == "https://legislacao.fazenda.sp.gov.br/Paginas/art052.aspx"
     )
     assert "Watt Certo" in hass.states.get(FINAL).attributes["attribution"]
+    assert burden["icms_source"] == "ICMS: Watt Certo (ODbL 1.0)"
 
 
 async def test_bracket_follows_consumption(hass, in_december, aioclient_mock):

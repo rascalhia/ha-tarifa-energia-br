@@ -98,11 +98,12 @@
           "cbs_in_icms_base": "É o entendimento da Sefaz-SP. Confira na sua primeira conta com CBS/IBS.",
           "flag": "No modo automático, a cor vem da ANEEL.",
           "cbs_start": "Dia em que a CBS substitui o PIS/COFINS. O STF adiou para 01/03/2027; altere se a data mudar de novo.",
-          "icms_mode": "Fixo usa a alíquota acima. Pelo consumo escolhe a faixa do seu estado com o consumo projetado do ciclo (faixas do Watt Certo).",
+          "icms_mode": "Fixo usa a alíquota acima. Pelo consumo escolhe a faixa do seu estado com o consumo projetado do ciclo (faixas do Watt Certo, licença ODbL 1.0).",
           "consumption_sensor": "Energia acumulada desde o início do ciclo, em kWh. Pode ser um utility meter ou uma soma deles.",
           "cycle_start_day": "Usado só se o sensor não informar o início e o fim do ciclo (utility meter informa).",
           "state": "Esta distribuidora atende mais de um estado, com faixas diferentes."
-        }
+        },
+        "description": "Faixas de ICMS por estado: Watt Certo (wattcerto.com.br), dados sob a licença ODbL 1.0 (opendatacommons.org/licenses/odbl). Tarifas e bandeiras: dados abertos da ANEEL."
       }
     },
     "error": {

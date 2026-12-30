@@ -183,4 +183,7 @@ Com CBS/IBS fora da base do ICMS:
 ## Créditos
 
 - Tarifas e bandeiras: [dados abertos da ANEEL](https://dadosabertos.aneel.gov.br).
-- Faixas de ICMS por estado: [Watt Certo](https://wattcerto.com.br), sob a licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- Faixas de ICMS por estado: [Watt Certo](https://wattcerto.com.br), que processa dados da ANEEL e a legislação de cada estado. Os dados estão sob a licença [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  - A integração usa as colunas de faixa de consumo, alíquota de ICMS, lei (`icms_fonte`) e data de leitura (`icms_lido_em`) do arquivo [`kwh_com_impostos.csv`](https://wattcerto.com.br/dados/kwh_com_impostos.csv), e guarda uma cópia na sua instalação do Home Assistant.
+  - O crédito aparece também na tela **Configurar** e no atributo `attribution` dos sensores.
+  - O arquivo `tests/fixtures/wattcerto.csv` reproduz algumas linhas desses dados para os testes e continua sob a ODbL (veja `tests/fixtures/NOTICE.md`). A licença MIT do repositório vale para o código, não para esses dados.
