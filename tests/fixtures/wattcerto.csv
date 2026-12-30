@@ -1,0 +1,8 @@
+"sigla","distribuidora","uf","consumo_acima_de_kwh","consumo_ate_kwh","tarifa_sem_impostos_rs_kwh","icms_pct","pis_pct","cofins_pct","pis_cofins_origem","pis_cofins_mes","kwh_com_impostos_rs","inicio_vigencia","fim_vigencia","icms_fonte","tarifa_lida_em","icms_lido_em"
+"CEMIG-D","Cemig Distribuição S.A.","MG",0,,0.90329,18,1.25,5.75,"distribuidora","2026-06",1.18449,"2026-05-28","2027-05-27","https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms2023/anexoi2023.pdf","2026-12-17","2026-10-26"
+"ELETROPAULO","Enel Distribuição São Paulo","SP",0,90,0.78938,0,0.97,4.48,"distribuidora","2026-10",0.83488,"2026-07-04","2027-07-03","https://legislacao.fazenda.sp.gov.br/Paginas/art052.aspx","2026-12-17","2026-10-26"
+"ELETROPAULO","Enel Distribuição São Paulo","SP",90,200,0.78938,12,0.97,4.48,"distribuidora","2026-10",0.94873,"2026-07-04","2027-07-03","https://legislacao.fazenda.sp.gov.br/Paginas/art052.aspx","2026-12-17","2026-10-26"
+"ELETROPAULO","Enel Distribuição São Paulo","SP",200,,0.78938,18,0.97,4.48,"distribuidora","2026-10",1.01815,"2026-07-04","2027-07-03","https://legislacao.fazenda.sp.gov.br/Paginas/art052.aspx","2026-12-17","2026-10-26"
+"EMR","Energisa Minas Rio","MG",0,,0.91899,18,0.87,4.03,"referencia","2026-01",1.17846,"2026-06-22","2027-06-21","https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms2023/anexoi2023.pdf","2026-12-17","2026-10-26"
+"EMR","Energisa Minas Rio","RJ",0,300,0.91899,18,0.87,4.03,"referencia","2026-01",1.17846,"2026-06-22","2027-06-21","https://legislacao.fazenda.rj.gov.br/98875/","2026-12-17","2026-11-06"
+"EMR","Energisa Minas Rio","RJ",300,,0.91899,24,0.87,4.03,"referencia","2026-01",1.2715,"2026-06-22","2027-06-21","https://legislacao.fazenda.rj.gov.br/98875/","2026-12-17","2026-11-06"

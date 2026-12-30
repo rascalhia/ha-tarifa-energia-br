@@ -72,6 +72,26 @@ Algumas distribuidoras aparecem com o nome comercial e o código da ANEEL, por e
 
 Para alterar os impostos depois, use **Configurar** na integração.
 
+### ICMS pelo consumo do ciclo
+
+Em vários estados, a alíquota do ICMS residencial depende do consumo do mês, e ela vale para a conta inteira. Em SP, por exemplo, a conta é isenta até 90 kWh, paga 12% de 91 a 200 kWh e 18% acima disso.
+
+No modo ANEEL, a integração pode escolher a faixa sozinha. Em **Configurar**:
+
+1. Em **ICMS**, escolha **Pelo consumo do ciclo**.
+2. Em **Sensor de consumo do ciclo**, escolha um sensor com a energia acumulada desde o início do ciclo, em kWh. Pode ser um `utility_meter` mensal ou um sensor que some vários deles.
+3. Se o sensor não for um `utility_meter`, informe o **dia em que o ciclo recomeça**.
+
+Como funciona:
+
+- As faixas de cada estado vêm do [Watt Certo](https://wattcerto.com.br), consultadas uma vez por dia junto com a ANEEL.
+- A faixa é escolhida pelo consumo **projetado** do ciclo (consumo até agora ÷ dias passados × dias do ciclo). Assim o custo não começa o mês com isenção e pula para 18% depois.
+- Nos primeiros 5 dias do ciclo, quando a projeção ainda é instável, vale o total do ciclo anterior.
+- O início e o fim do ciclo, e o total do ciclo anterior, são lidos dos atributos `last_reset`, `next_reset` e `last_period` do `utility_meter`. Num sensor que soma vários medidores, a integração lê os medidores somados.
+- O campo de ICMS fixo continua valendo como reserva, se as faixas ou o sensor estiverem indisponíveis.
+- O sensor **Carga de impostos** mostra a faixa aplicada, a base usada (projeção ou ciclo anterior), o estado e o link da lei.
+- O sensor de diagnóstico **Consumo projetado do ciclo** vem desativado, para não gravar no histórico a cada poucos minutos. Ative se quiser acompanhar.
+
 ## Sensores
 
 | Sensor | Unidade |
@@ -82,6 +102,7 @@ Para alterar os impostos depois, use **Configurar** na integração.
 | Bandeira tarifária | cor |
 | Carga de impostos | % |
 | Última consulta à ANEEL | data e hora |
+| Consumo projetado do ciclo (desativado por padrão) | kWh |
 
 O sensor **Tarifa sem impostos** mostra também a resolução da ANEEL e o período de vigência.
 
@@ -153,7 +174,13 @@ Com CBS/IBS fora da base do ICMS:
 
 - A busca na ANEEL cobre só a tarifa residencial convencional. Tarifa social, tarifa branca e geração distribuída usam o modo manual.
 - Se a vigência da tarifa terminar antes de a ANEEL publicar a nova, a última é mantida e o atributo `provisional` fica `true`. O mesmo vale para a bandeira.
-- O ICMS não muda sozinho por faixa de consumo.
+- O ICMS por faixa de consumo só está disponível no modo ANEEL, e depende das faixas publicadas pelo Watt Certo. Faltam AP, MA e RR.
+- O ciclo do sensor de consumo pode não coincidir com o ciclo de leitura da conta. Nesse caso, a faixa é uma aproximação.
 - A regra da CBS/IBS ainda precisa ser conferida com uma conta real.
 - O adiamento da CBS/IBS para 01/03/2027 ainda será analisado pelo Plenário do STF. Se ele mudar a data, ajuste o campo **Início da CBS/IBS**.
 - Não inclui iluminação pública (COSIP), multas nem cashback da tarifa social.
+
+## Créditos
+
+- Tarifas e bandeiras: [dados abertos da ANEEL](https://dadosabertos.aneel.gov.br).
+- Faixas de ICMS por estado: [Watt Certo](https://wattcerto.com.br), sob a licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

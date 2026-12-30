@@ -24,11 +24,13 @@ from custom_components.tarifa_energia_br.const import (
     RETRY_INTERVAL,
     SURCHARGE_URL,
     UPDATE_INTERVAL,
+    WATT_CERTO_URL,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DISTRIBUTORS = json.loads((FIXTURES / "distributors.json").read_text())
 TARIFFS = json.loads((FIXTURES / "tariffs_eletropaulo.json").read_text())
+WATT_CERTO = (FIXTURES / "wattcerto.csv").read_text()
 DISTRIBUTORS_URL = re.compile(r"datastore_search\?.*distinct=true")
 TARIFFS_URL = re.compile(r"datastore_search\?")
 
@@ -60,7 +62,17 @@ OPTIONS = {
     "cbs_in_icms_base": True,
     "flag": "automatic",
 }
-ANEEL_OPTION_KEYS = ("icms", "pis_cofins", "cbs_ibs", "cbs_in_icms_base", "flag")
+ANEEL_OPTION_KEYS = (
+    "icms",
+    "pis_cofins",
+    "cbs_ibs",
+    "cbs_in_icms_base",
+    "flag",
+    "icms_mode",
+    "consumption_sensor",
+    "cycle_start_day",
+    "state",
+)
 FINAL = "sensor.energia_enel_sp_final_rate"
 FLAG = "sensor.energia_enel_sp_tariff_flag"
 
@@ -82,6 +94,7 @@ def _mock(aioclient_mock, activation=ACTIVATION):
     aioclient_mock.get(SURCHARGE_URL, text=SURCHARGE)
     aioclient_mock.get(DISTRIBUTORS_URL, json=DISTRIBUTORS)
     aioclient_mock.get(TARIFFS_URL, json=TARIFFS)
+    aioclient_mock.get(WATT_CERTO_URL, text=WATT_CERTO)
 
 
 async def _setup(hass, aneel_agent=None, **changes):
@@ -89,7 +102,7 @@ async def _setup(hass, aneel_agent=None, **changes):
     options = {**OPTIONS, **changes}
     if aneel_agent:
         data["aneel_agent"] = aneel_agent
-        options = {key: options[key] for key in ANEEL_OPTION_KEYS}
+        options = {key: options[key] for key in ANEEL_OPTION_KEYS if key in options}
     entry = MockConfigEntry(domain=DOMAIN, title="Enel SP", data=data, options=options)
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
@@ -502,3 +515,190 @@ async def test_bill_regime_checked_against_start_date(
     # Saving reloads the entry: wait for it, or its timer outlives the test.
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
+
+
+# --- ICMS by consumption -------------------------------------------------
+
+from custom_components.tarifa_energia_br import wattcerto  # noqa: E402
+from custom_components.tarifa_energia_br.calculation import (  # noqa: E402
+    cycle_bounds,
+    icms_for,
+)
+
+HOUSE = "sensor.energy_casa_ciclo_mensal"
+BURDEN = "sensor.energia_enel_sp_tax_burden"
+METER = {
+    "unit_of_measurement": "kWh",
+    "device_class": "energy",
+    "last_reset": "2026-12-01T03:00:00+00:00",
+    "next_reset": "2027-01-01T00:00:00-03:00",
+}
+BY_CONSUMPTION = {
+    "icms": 12.0,
+    "pis_cofins": 3.35,
+    "icms_mode": "by_consumption",
+    "consumption_sensor": HOUSE,
+}
+
+
+def _rate(icms):
+    return 0.78938 / ((1 - 0.0335) * (1 - icms / 100))
+
+
+def test_wattcerto_parse():
+    data = wattcerto.parse(WATT_CERTO)
+    assert data["ELETROPAULO"]["SP"]["brackets"] == [
+        [0, 90, 0],
+        [90, 200, 12],
+        [200, None, 18],
+    ]
+    assert data["ELETROPAULO"]["SP"]["read_on"] == "2026-10-26"
+    assert sorted(data["EMR"]) == ["MG", "RJ"]
+
+
+def test_wattcerto_invalid():
+    with pytest.raises(wattcerto.WattCertoError):
+        wattcerto.parse("<html>maintenance</html>")
+
+
+@pytest.mark.parametrize(
+    ("kwh", "rate"),
+    [(0, 0), (90, 0), (90.1, 12), (200, 12), (200.1, 18), (5000, 18)],
+)
+def test_icms_brackets(kwh, rate):
+    brackets = wattcerto.parse(WATT_CERTO)["ELETROPAULO"]["SP"]["brackets"]
+    assert icms_for(brackets, kwh)[0] == rate
+
+
+def test_cycle_bounds():
+    from datetime import date
+
+    assert cycle_bounds(date(2026, 12, 29), 1) == (date(2026, 12, 1), date(2027, 1, 1))
+    assert cycle_bounds(date(2026, 12, 10), 15) == (
+        date(2026, 11, 15),
+        date(2026, 12, 15),
+    )
+    assert cycle_bounds(date(2027, 2, 10), 31) == (date(2027, 1, 31), date(2027, 2, 28))
+
+
+async def test_icms_from_projection(hass, in_december, aioclient_mock):
+    # Dec 20, noon: 250 kWh in 19.5 of 31 days projects ~397 kWh, above 200.
+    hass.states.async_set(HOUSE, "250", METER)
+    _mock(aioclient_mock)
+    await _setup(hass, aneel_agent="ELETROPAULO", **BY_CONSUMPTION)
+    assert float(hass.states.get(FINAL).state) == pytest.approx(_rate(18), abs=1e-5)
+    burden = hass.states.get(BURDEN).attributes
+    assert burden["icms_rate"] == 18
+    assert burden["icms_bracket"] == "200+ kWh"
+    assert burden["icms_basis"] == "projection"
+    assert burden["cycle_source"] == "meter"
+    assert burden["icms_law"].startswith("https://legislacao.fazenda.sp.gov.br")
+    assert "Watt Certo" in hass.states.get(FINAL).attributes["attribution"]
+
+
+async def test_bracket_follows_consumption(hass, in_december, aioclient_mock):
+    hass.states.async_set(HOUSE, "60", METER)
+    _mock(aioclient_mock)
+    await _setup(hass, aneel_agent="ELETROPAULO", **BY_CONSUMPTION)
+    assert float(hass.states.get(FINAL).state) == pytest.approx(_rate(12), abs=1e-5)
+    hass.states.async_set(HOUSE, "150", METER)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(FINAL).state) == pytest.approx(_rate(18), abs=1e-5)
+
+
+async def test_early_cycle_uses_previous_total(hass, in_december, aioclient_mock):
+    # Dec 3: the projection is unstable, so last month's 150 kWh decides.
+    in_december.move_to("2026-12-03 15:00:00+00:00")
+    members = ["sensor.room_a", "sensor.room_b"]
+    for member, last in zip(members, ("80", "70"), strict=True):
+        hass.states.async_set(member, "10", {**METER, "last_period": last})
+    hass.states.async_set(
+        HOUSE, "20", {"unit_of_measurement": "kWh", "entity_id": members}
+    )
+    _mock(aioclient_mock)
+    await _setup(hass, aneel_agent="ELETROPAULO", **BY_CONSUMPTION)
+    burden = hass.states.get(BURDEN).attributes
+    assert burden["icms_basis"] == "previous_cycle"
+    assert burden["icms_rate"] == 12
+    assert burden["cycle_source"] == "meter"
+
+
+async def test_cycle_from_start_day(hass, in_december, aioclient_mock):
+    hass.states.async_set(HOUSE, "250", {"unit_of_measurement": "kWh"})
+    _mock(aioclient_mock)
+    await _setup(hass, aneel_agent="ELETROPAULO", cycle_start_day=10, **BY_CONSUMPTION)
+    burden = hass.states.get(BURDEN).attributes
+    # Cycle from Dec 10: 250 kWh in 10.5 of 31 days projects ~738 kWh.
+    assert burden["cycle_source"] == "start_day"
+    assert burden["cycle_start"] == "2026-12-10"
+    assert burden["icms_rate"] == 18
+
+
+async def test_watt_certo_down_uses_fixed(hass, in_december, aioclient_mock):
+    hass.states.async_set(HOUSE, "250", METER)
+    aioclient_mock.get(WATT_CERTO_URL, status=503)
+    _mock(aioclient_mock)
+    await _setup(hass, aneel_agent="ELETROPAULO", **BY_CONSUMPTION)
+    assert float(hass.states.get(FINAL).state) == pytest.approx(_rate(12), abs=1e-5)
+    burden = hass.states.get(BURDEN).attributes
+    assert burden["icms_mode"] == "fixed_fallback"
+    assert burden["icms_fallback_reason"] == "no_brackets"
+
+
+async def test_options_require_sensor(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    entry = await _setup(hass, aneel_agent="ELETROPAULO", **TAXES)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "state" not in flow["data_schema"].schema
+    base = {
+        **TAXES,
+        "cbs_ibs": 10.5,
+        "cbs_in_icms_base": True,
+        "flag": "automatic",
+        "cycle_start_day": 1,
+    }
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**base, "icms_mode": "by_consumption"}
+    )
+    assert result["errors"] == {"consumption_sensor": "required_value"}
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {**base, "icms_mode": "by_consumption", "consumption_sensor": HOUSE},
+    )
+    assert result["type"] == "create_entry"
+    assert entry.options["icms_mode"] == "by_consumption"
+
+
+async def test_options_ask_state_when_needed(hass, in_december, aioclient_mock):
+    _mock(aioclient_mock)
+    entry = await _setup(hass, aneel_agent="EMR", **TAXES)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "state" in flow["data_schema"].schema
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {
+            **TAXES,
+            "cbs_ibs": 10.5,
+            "cbs_in_icms_base": True,
+            "flag": "automatic",
+            "cycle_start_day": 1,
+            "icms_mode": "by_consumption",
+            "consumption_sensor": HOUSE,
+        },
+    )
+    assert result["errors"] == {"state": "required_value"}
+
+
+async def test_reset_keeps_last_cycle_total(hass, in_december, aioclient_mock):
+    # A plain sensor with no utility_meter attributes: the drop marks a new cycle.
+    in_december.move_to("2026-12-02 15:00:00+00:00")
+    hass.states.async_set(HOUSE, "330", {"unit_of_measurement": "kWh"})
+    _mock(aioclient_mock)
+    entry = await _setup(hass, aneel_agent="ELETROPAULO", **BY_CONSUMPTION)
+    hass.states.async_set(HOUSE, "4", {"unit_of_measurement": "kWh"})
+    await hass.async_block_till_done()
+    assert entry.runtime_data.cycle["last_total"] == 330
+    # Same bracket as before, so the sensors are not rewritten (recorder).
+    details = entry.runtime_data.calculate().icms_details
+    assert details["icms_basis"] == "previous_cycle"
+    assert details["icms_rate"] == 18
