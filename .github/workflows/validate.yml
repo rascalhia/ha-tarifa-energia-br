@@ -1,77 +1,19 @@
 name: Validate
+
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
-    # Weekly, to catch Home Assistant and HACS changes without a commit
+    # Weekly, to catch Home Assistant and HACS rule changes without a commit.
+    # The radar in ha-base already tests the stable and beta versions every day.
     - cron: "17 9 * * 1"
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  hassfest:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: home-assistant/actions/hassfest@master
-  hacs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: hacs/action@main
-        with:
-          category: integration
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - run: pip install "$(grep '^ruff==' requirements_test.txt)"
-      - run: ruff check --output-format=github .
-      - run: ruff format --check .
-  tests:
-    # Latest Home Assistant: the version pinned in requirements_test.txt,
-    # bumped by Dependabot with each Home Assistant release.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
-      - run: pip install -r requirements_test.txt
-      - name: Align dependencies with the versions pinned by Home Assistant
-        run: pip install -r requirements_test.txt -c "$(python .github/ha_constraints.py)"
-      - run: pytest
-  tests-minimum:
-    # Oldest supported Home Assistant, read from hacs.json.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
-      - name: Install the minimum Home Assistant
-        run: |
-          minimum=$(python -c "import json; print(json.load(open('hacs.json'))['homeassistant'])")
-          echo "Testing against Home Assistant $minimum"
-          pip install "pytest-homeassistant==$minimum"
-          pip install "pytest-homeassistant==$minimum" -c "$(python .github/ha_constraints.py)"
-      - run: pytest
-  tests-beta:
-    # Upcoming Home Assistant, to spot breaking changes before the release.
-    # Weekly and on demand only; a failure here does not block anything.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
-      - name: Install the latest Home Assistant, including betas
-        run: |
-          pip install --pre pytest-homeassistant
-          pip install --pre pytest-homeassistant -c "$(python .github/ha_constraints.py)"
-          python -c "import homeassistant.const as c; print('Testing against Home Assistant', c.__version__)"
-      - run: pytest
+  # hassfest, HACS, ruff and the tests on the minimum, stable and beta Home Assistant
+  validate:
+    uses: rascalhia/ha-base/.github/workflows/validate.yml@v1.0.0
